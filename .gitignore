@@ -1,0 +1,33 @@
+# Daml build output
+.daml/
+*.dar
+!dars/*.dar
+!daml/dars/*.dar
+
+# Node / frontend
+node_modules/
+dist/
+.vite/
+*.log
+
+# Env & secrets (never commit keys or party tokens)
+.env
+.env.*
+!.env.example
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Local sandbox working dir
+.sandbox/
+log/
+
+# Local tooling
+.claude/
+
+# LocalNet wallet gateway data (keys of local test wallets)
+.localnet/
