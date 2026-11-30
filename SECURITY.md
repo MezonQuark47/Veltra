@@ -44,12 +44,12 @@ cannot send funds to someone else.
 
 ## Veltra Wallet
 
-> In development. The design is in [docs/WALLET.md](docs/WALLET.md); this section describes what
-> it will guarantee and will be updated when it ships.
+> First build, LocalNet only, not audited. Details in [docs/WALLET.md](docs/WALLET.md).
 
-- **Key custody.** The key is derived from a recovery phrase generated in your browser and stored
+- **Key custody.** The key is derived from a recovery phrase generated in the extension and stored
   only there, encrypted with AES-256-GCM under a key derived from your passphrase (PBKDF2-SHA-256,
-  600,000 iterations). Veltra's servers never receive the key, the phrase or the passphrase.
+  600,000 iterations). While unlocked it is held in memory-only session storage that pages cannot
+  read. Veltra's servers never receive the key, the phrase or the passphrase.
 - **What is signed.** The wallet decodes every prepared transaction, checks it against your swap
   (sender, receiver, token, amount, expiry, nothing extra) and recomputes its hash locally. If the
   node's hash differs, it refuses to sign.
@@ -59,10 +59,12 @@ cannot send funds to someone else.
 - **The node gateway** relays onboarding, prepare and execute calls to the validator. It accepts a
   call for a party only with a fresh signature from that party's key, is rate-limited, logs no
   transaction contents and cannot sign.
-- **Residual risk.** Like every in-browser wallet, Veltra Wallet is only as safe as the code the site
-  serves. A compromised build could steal keys. Veltra limits this with a strict CSP, no third-party
-  scripts, locked dependencies and published build hashes, but cannot remove it. Keep large amounts
-  in a hardware-backed wallet.
+- **Sites.** A site gets your party id and read access to your own party only after you approve the
+  connection, and every signature opens an approval window the wallet opens itself, with its own
+  decoding of the request. The origin shown comes from Chrome, not from the site.
+- **Residual risk.** Veltra Wallet is only as safe as the extension build you install and the
+  device it runs on. Install it only from the Chrome Web Store listing or a build of this repository,
+  and keep large amounts in a hardware-backed wallet.
 
 ## Who sees what
 

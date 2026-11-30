@@ -204,7 +204,7 @@ function useStations() {
     {
       k: 'Wallet',
       h: 'Your keys stay yours.',
-      p: 'Sign with Veltra Wallet, built into the site, or bring the Canton wallet you already use. Veltra never sees a key.',
+      p: 'Sign with Veltra Wallet, our own browser extension, or bring the Canton wallet you already use. Veltra never sees a key.',
       d: 'Veltra Wallet · Loop · CIP-0103',
     },
     {
@@ -305,8 +305,8 @@ function Run() {
 const WALLET_STEPS = [
   {
     k: 'Create',
-    h: 'Made in this browser.',
-    p: 'Your signing key is generated on your device. It is never sent anywhere, Veltra’s servers included.',
+    h: 'Made on your device.',
+    p: 'Your signing key is generated inside the extension. It is never sent anywhere, Veltra’s servers included.',
   },
   {
     k: 'Seal',
@@ -321,7 +321,7 @@ const WALLET_STEPS = [
   {
     k: 'Swap',
     h: 'Checked, then signed.',
-    p: 'Every transaction is prepared by the node, decoded in your browser and compared with what you asked for before your key signs it.',
+    p: 'Every transaction is prepared by the node, then decoded inside the wallet and its hash recomputed there, before your key signs anything.',
   },
 ]
 
@@ -331,13 +331,13 @@ function WalletShow() {
     <section className="lv-wallet">
       <div className="lv-wallet-pin">
         <p className="lv-tag">
-          <span className="lv-tick" /> Veltra Wallet · in development
+          <span className="lv-tick" /> Veltra Wallet · browser extension
         </p>
         <Device step={step} />
       </div>
       <div className="lv-wallet-steps">
         <h2 className="lv-h2">
-          A wallet <em>built in.</em>
+          A wallet <em>of our own.</em>
         </h2>
         {WALLET_STEPS.map((s, i) => (
           <WalletStep key={s.k} i={i} on={step === i} onEnter={setStep} {...s} />
@@ -399,7 +399,7 @@ function Device({ step }: { step: number }) {
               ))}
             </div>
             <span className="lv-device-l">stored</span>
-            <b>encrypted, in this browser</b>
+            <b>encrypted, inside the extension</b>
           </>
         )}
         {step === 2 && (

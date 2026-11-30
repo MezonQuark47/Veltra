@@ -1,128 +1,143 @@
 # Veltra Wallet
 
-> **Status: design, in development.** Nothing on this page runs on any network yet. It is the plan
-> the implementation follows, and it changes as the work does.
+A non-custodial Canton wallet, shipped as a Chrome extension (Manifest V3). Source in
+[`extension/`](../extension).
 
-Veltra Wallet is a non-custodial Canton wallet built into the Veltra site. It exists so that a
-first-time user can swap without installing anything, and so that Veltra can offer the same checks
-on the signing side that it already runs on the pricing side.
-
-It sits next to the wallets Veltra already supports (Loop, CIP-0103 browser wallets, the Wallet
-Gateway). Nobody has to use it.
+> **Status: first build.** Key handling, the vault, the CIP-0103 provider, the approval windows
+> and every check below are implemented and unit-tested. Onboarding and signing run against a
+> Splice LocalNet; they have not yet been exercised end to end against a live node. DevNet,
+> TestNet and MainNet wait for the Veltra node gateway. Not audited.
 
 ## Design goals
 
-1. **The key never leaves the device.** No server, Veltra's included, ever receives the private key
-   or anything it could be rebuilt from.
+1. **The key never leaves the device.** No server, Veltra's included, ever receives the private key,
+   the recovery phrase or the passphrase.
 2. **What you sign is what you asked for.** The wallet decodes every transaction and recomputes its
-   hash itself before signing. It does not trust the node's summary.
-3. **Recoverable without Veltra.** A standard recovery phrase restores the key in a new browser, and
-   the key can be exported to any tool that speaks Canton's external-party signing.
-4. **No new trust for funds.** Veltra's validator hosts the party but cannot move anything: every
-   transaction needs the user's signature.
+   hash itself. It never signs a hash it was handed.
+3. **Recoverable without Veltra.** A standard 24-word phrase restores the key anywhere.
+4. **Sites get as little as possible.** One party, read-only access to it, and a signature only after
+   the user approves in a window the wallet opens itself.
 
-## How it works
+## Parts
 
-### Keys
+```
+page (any Canton dApp)
+  │  window.postMessage   SPLICE_WALLET_REQUEST / RESPONSE   (the Canton dApp SDK's protocol)
+  ▼
+content script      relays only well-formed requests from the top frame to the worker;
+                    decides nothing
+inpage script       runs in the page only to announce the wallet (canton:announceProvider)
+  │  runtime port      the worker learns the site's origin from Chrome, not from the message
+  ▼
+service worker      vault, keys, permissions, ledger calls, checks, signing
+  │                 opens an approval window for every connect and signature
+  ▼
+approval window     shows the worker's own decoding of the request; the user decides
+```
 
-- A 24-word recovery phrase (BIP-39) is generated in the browser from `crypto.getRandomValues`.
-- The Ed25519 signing key is derived from it (SLIP-0010). Canton parties use Ed25519 namespace and
-  signing keys, so no conversion is needed.
-- The user writes the phrase down and confirms a few words before the wallet is created.
+Any site that uses the Canton dApp SDK finds the wallet through the SDK's discovery
+(`canton:requestProvider`), including the Veltra site, where it appears under "Browser wallet".
 
-### Storage
+## Keys and storage
 
-- The seed is encrypted with AES-256-GCM. The encryption key comes from the user's passphrase
-  through PBKDF2-SHA-256 (600,000 iterations, random salt), all in WebCrypto.
-- The encrypted blob, salt and parameters are stored in the browser's IndexedDB for the Veltra
-  origin. Nothing is stored server-side.
-- The decrypted key lives in memory only while the wallet is unlocked and is dropped on lock, on
-  tab close and after an idle timeout.
-
-### Becoming a Canton party
-
-The wallet is a Canton **external party**: a party whose transactions are authorised by a key held
-outside the participant node.
-
-1. The wallet sends its public key to Veltra's node gateway, which asks Veltra's validator to
-   generate the party's topology transactions (Ledger API `parties/external/generate-topology`).
-2. The wallet checks that the returned transactions name its own key and the expected hosting
-   participant, signs their combined hash, and sends the signature back
-   (`parties/external/allocate`).
-3. The party exists on the network as `<hint>::<fingerprint of the user's key>`. Veltra's validator
-   hosts it with confirmation rights; the namespace belongs to the user's key.
-4. To receive Canton Coin and other tokens in one step, the wallet sets up a transfer pre-approval
-   for the party through the validator, signed the same way.
-
-### Signing a transaction
-
-Every action (a swap, a transfer, accepting an incoming transfer) uses Canton's interactive
-submission:
-
-1. **Prepare.** The gateway asks the validator to prepare the transaction
-   (`interactive-submission/prepare`). It returns the full prepared transaction and its hash.
-2. **Verify.** In the browser, the wallet decodes the prepared transaction and checks it against
-   the user's intent: the template and choice (a token-standard transfer, optionally inside
-   Veltra's proxy), the sender (the user's party), the receiver (the venue's swap party), the
-   instrument and the amount (the quoted swap), the expiry, and that there is nothing else in it.
-   It then **recomputes the hash itself** and refuses if it differs from the node's.
-3. **Sign.** The user confirms on a screen that shows the decoded transaction, not Veltra's
-   description of it. The key signs the hash.
-4. **Execute.** The signature goes back through the gateway (`interactive-submission/execute`),
-   and the wallet follows the result as for any other wallet.
-
-## What changes in Veltra
-
-| Area | Today | With Veltra Wallet |
-|---|---|---|
-| Servers on the swap path | None (Cantex), a key forwarder (OneSwap, DevNet) | Adds the **node gateway**: a thin relay from the browser to Veltra's validator for onboarding, prepare and execute. It never sees keys. |
-| Veltra's validator | Hosts Veltra's own featured party | Also **hosts every Veltra Wallet party**, with confirmation rights. Its availability now matters to users. |
-| Who sees a user's activity | Veltra sees a swap only when it runs through the proxy | Veltra's validator sees **every transaction** of a Veltra Wallet party, as any hosting node does. Loop and browser-wallet users are unaffected. |
-| Traffic fees | Paid by the user's wallet provider | Veltra's validator pays the traffic for its hosted parties' submissions. This is a running cost, and also traffic that counts as Veltra activity. |
-| Veltra's proxy | Waits for each wallet's node to load the proxy package | Available to Veltra Wallet users at once: their hosting node is Veltra's, which has the package. |
-| Content Security Policy | Cantex, Loop | Adds the gateway's address. Stays `'self'` for scripts, with no third-party code. |
-| Audit scope | Pricing, guard, proxy wrapper | Adds key handling, storage, transaction decoding and hash recomputation, and the gateway. |
-
-### The node gateway
-
-A small server function next to the site, the only new backend:
-
-- It holds the validator's client credentials (environment variables, never in the repository) and
-  exposes four calls: generate topology, allocate party, prepare, execute.
-- It accepts calls for a party only with a fresh signature from that party's key over a
-  server-issued challenge, so nobody can prepare or submit in someone else's name, and the
-  validator's credentials cannot be used for anything else.
-- It is rate-limited per party and per address, and it logs no transaction contents.
-- It cannot sign. If it is compromised, the worst it can do is refuse service or show a wrong
-  transaction, which step 2 above catches before signing.
-
-### Moving away from Veltra
-
-Users must be able to leave without Veltra's help:
-
-- The recovery phrase restores the key in any compatible tool.
-- The party can be re-hosted on another validator. Until party migration tooling is ready on the
-  networks Veltra runs on, availability depends on Veltra's validator; funds stay safe either way,
-  because they cannot move without the user's key.
-
-## Risks this adds
-
-| Risk | Mitigation |
+| | |
 |---|---|
-| Script injection steals the key from memory | Strict CSP (`script-src 'self'`), no third-party scripts, Trusted Types, the key kept unlocked as briefly as possible. |
-| A malicious build of the site exfiltrates keys | Locked dependencies, CI dependency audit, reproducible builds with published hashes, signed releases. This is the main residual risk of any in-browser wallet and is stated plainly to users. |
-| A stolen encrypted blob is brute-forced | 600,000 PBKDF2 iterations, a minimum passphrase strength, and the recovery phrase is never stored. |
-| The node prepares a different transaction from the one shown | The wallet decodes the transaction and recomputes the hash locally; a mismatch refuses signing. |
-| The user loses both passphrase and recovery phrase | The funds are lost. Onboarding requires confirming the phrase, and the wallet reminds the user to back it up. |
-| Veltra's validator goes down | Nothing can be signed or submitted until it is back; balances are unaffected. Second validator and party re-hosting are on the roadmap. |
-| Phishing sites imitating Veltra | The wallet only runs on Veltra's own origin, since IndexedDB is per origin. The signing screen shows the decoded transaction, not the page's words. |
+| Recovery phrase | BIP-39, 24 words (256 bits), from `crypto.getRandomValues` (`@scure/bip39`) |
+| Signing key | Ed25519 at `m/44'/6767'/0'/0'/0'`, SLIP-0010 (`@noble/curves`, `@noble/hashes`); tested against SLIP-0010's own vectors |
+| Party namespace | Canton's key fingerprint (SHA-256, purpose 12, multihash); tested against Digital Asset's implementation |
+| Vault | The phrase under AES-256-GCM; the key from the passphrase via PBKDF2-SHA-256, 600,000 iterations, random salt; all WebCrypto. Stored in `chrome.storage.local` |
+| Unlocked key | `chrome.storage.session`: memory only, readable by the worker and extension pages, never by content scripts. Cleared on lock, on auto-lock (5 to 60 minutes) and when the browser closes |
+| Wrong passphrases | After 5, each try waits longer (2 s up to 5 minutes), across restarts |
 
-## Build order
+The phrase is never shown with a copy button and is blurred until the user reveals it. Creating a
+wallet requires typing back three random words of it.
 
-1. Key generation, recovery phrase, encrypted storage, lock and unlock (no network).
-2. External-party onboarding on LocalNet, then DevNet.
-3. Interactive submission with local decoding and hash recomputation; unit tests against
-   transactions prepared by a real node.
-4. Swaps through Veltra Wallet on DevNet, with and without the proxy.
-5. The gateway's challenge auth and rate limits, then an external review of the wallet code before
-   any MainNet use.
+## Becoming a party
+
+1. The worker asks the node to propose the topology for a new external party
+   (`/v2/parties/external/generate-topology`) with the wallet's public key.
+2. Before signing, it checks every proposed transaction:
+   - the party id and fingerprint are derived from this key;
+   - only three kinds of mapping appear (namespace delegation, party-to-key, party-to-participant),
+     all adding, none removing;
+   - every key named is the wallet's own, with threshold 1;
+   - **no node is given submission rights**: hosting is confirmation or observation only, so no node
+     can act for the party without its key;
+   - the multi-hash it recomputes from the transactions (per-transaction purpose 11, combined
+     purpose 55) equals the node's.
+3. Only then does it sign the multi-hash and allocate the party.
+
+## Signing
+
+For `prepareExecute` and `prepareExecuteAndWait`:
+
+1. The request is checked: the wallet's own party only (`actAs`, `readAs`), known command kinds,
+   bounded sizes.
+2. The node prepares the transaction (`/v2/interactive-submission/prepare`, hashing scheme V2).
+3. The worker decodes it strictly (unknown fields refused), **recomputes the hash** with Digital
+   Asset's `core-tx-hashing`, and refuses if it differs from the node's, if the transaction acts for
+   any other party, or if it is not the command the site sent.
+4. The approval window shows the decoded transaction: sender, receiver, amount, token, memo and
+   expiry where it finds them, every step that runs, every other party involved, and the full
+   transaction on request.
+5. On approval the key signs **the wallet's own hash**, and the worker submits
+   (`/v2/interactive-submission/executeAndWait`) and reports `txChanged` events to the site.
+
+`signMessage` signs `"\x19Veltra Wallet signed message\nOrigin: <site>\n\n<message>"`, so a site can
+never obtain a signature over a transaction hash, and a signature made for one site is useless on
+another. Messages with invisible or direction-changing characters are refused.
+
+## What a site can do
+
+| Method | Allowed |
+|---|---|
+| `status`, `isConnected`, `getActiveNetwork` | Always |
+| `connect` | Opens an approval window; remembered per site and network until revoked |
+| `listAccounts`, `getPrimaryAccount` | Connected sites; one party |
+| `ledgerApi` | Connected sites; reads only (ACS, updates, events by contract, ledger end, version, packages), filtered to the wallet's own party. No submission, party, user or admin endpoints |
+| `prepareExecute`, `prepareExecuteAndWait`, `signMessage` | Connected sites; each one approved by the user |
+
+Only https sites, or http on `localhost`, can connect. Only one request per site may wait for
+approval at a time, and at most four in all. An unanswered request is refused after ten minutes, and
+closing the window refuses it.
+
+## Defences against the usual wallet attacks
+
+| Attack | Defence |
+|---|---|
+| A site pops the approval window under the user's cursor | Buttons stay disabled for 0.9 s after the window becomes visible or focused |
+| A site frames the wallet | No web-accessible resources; CSP `frame-ancestors 'none'` |
+| A site claims another origin | The origin comes from Chrome's port sender; frames other than the top frame are ignored |
+| Look-alike domains | Hosts are shown as Chrome parses them (punycode for IDNs); http sites are marked |
+| Script injection into wallet pages | CSP `script-src 'self'`, no remote code, no `eval`, no inline scripts; React escapes all text |
+| A compromised node or gateway | Hashes recomputed and transactions decoded locally; the node cannot obtain a signature over anything else |
+| Stolen browser profile | The vault needs the passphrase; 600,000 PBKDF2 iterations make guessing slow |
+
+## What it changes for Veltra
+
+| Area | With the extension |
+|---|---|
+| Site | No change: it already finds CIP-0103 extensions; Veltra Wallet shows up in the connect dialog |
+| Node gateway | Needed for public networks: authenticates the wallet by a signature from its key and relays topology, prepare, execute and read calls to Veltra's validator. Not built yet |
+| Veltra's validator | Hosts Veltra Wallet parties with confirmation rights; sees their transactions; pays their traffic |
+| Veltra's proxy | Available to Veltra Wallet users from the start, as their node is Veltra's |
+| Releases | The extension is published through the Chrome Web Store; builds are reproducible from the repository |
+
+## Building and loading
+
+```powershell
+cd extension
+npm install
+npm test          # keys, vault, site policy, onboarding and transaction checks
+npm run build     # writes extension/dist
+```
+
+In Chrome: `chrome://extensions`, turn on Developer mode, **Load unpacked**, pick `extension/dist`.
+`npm run dev:ui` serves the screens against a mock at `http://localhost:5288/preview.html`.
+
+## Next
+
+1. End-to-end on LocalNet: onboarding, a transfer, a swap on the Veltra Pool.
+2. The node gateway: signed-challenge auth, rate limits, relayed calls.
+3. DevNet, then an external security review before any MainNet release.
+4. Balances and transfers inside the extension.

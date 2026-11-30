@@ -6,7 +6,8 @@ Veltra has three deployable parts. Only the first is needed for swaps with Loop.
 |---|---|---|
 | The site | Everything | [1](#1-the-site) |
 | Veltra's validator and proxy | Featured-app rewards; Veltra Wallet | [2](#2-the-validator-and-the-proxy) |
-| The node gateway | Veltra Wallet (in development) | [3](#3-the-node-gateway-veltra-wallet) |
+| The node gateway | Veltra Wallet on public networks (planned) | [3](#3-the-node-gateway-veltra-wallet) |
+| The extension | Veltra Wallet | [docs/WALLET.md](docs/WALLET.md#building-and-loading) |
 
 ## 1. The site
 
@@ -94,14 +95,15 @@ featured app application and the Canton Coin lock.
 
 ## 3. The node gateway (Veltra Wallet)
 
-> In development; see [docs/WALLET.md](docs/WALLET.md#the-node-gateway).
+> Planned; see [docs/WALLET.md](docs/WALLET.md#what-it-changes-for-veltra).
 
-The gateway will be a server function in `api/` that relays Veltra Wallet's onboarding, prepare
-and execute calls to the validator from section 2. Deployment will need:
+The gateway will be a server function in `api/` that relays the Veltra Wallet extension's onboarding,
+prepare, execute and read calls to the validator from section 2, after checking a signature from the
+wallet's key. Deployment will need:
 
 - the validator's client credentials as environment variables on the site's project (a ledger user
   limited to the rights the gateway needs, separate from the setup user);
-- the gateway's address in the CSP's `connect-src`;
+- the gateway's address in the extension's `host_permissions` and network list;
 - rate limits configured for the hosting platform;
 - monitoring of the validator's traffic balance, since it pays for hosted parties' submissions.
 

@@ -16,17 +16,20 @@ sign. There is no account and no Veltra fee, and Veltra never holds your tokens.
 | Canton TestNet | Cantex | Loop | Pricing and guards verified with live data |
 | Canton DevNet | [OneSwap](https://docs.oneswap.cc) (Cantex has no DevNet) | Loop | Everything up to the signature verified; first live swap next |
 | LocalNet | The experimental Veltra Pool (below) | Wallet Gateway | End to end |
-| All | | **Veltra Wallet** | In development, see [docs/WALLET.md](docs/WALLET.md) |
+| LocalNet (first build) | | **Veltra Wallet** (Chrome extension) | Built and unit-tested; public networks wait for the node gateway, see [docs/WALLET.md](docs/WALLET.md) |
 
 ## Veltra Wallet
 
-A wallet built into the site, so a new user can swap without installing anything:
+Veltra's own Canton wallet, as a Chrome extension (`extension/`). It speaks CIP-0103, so it works
+with Veltra and with any other Canton dApp built on the dApp SDK:
 
-- the signing key is created in your browser from a 24-word recovery phrase and never leaves it;
-- it is stored encrypted with your passphrase;
-- the wallet is your own Canton party, hosted on Veltra's validator but authorised only by your key;
-- before signing, it decodes the transaction, checks it against the swap you asked for and
-  recomputes its hash itself.
+- the signing key comes from a 24-word recovery phrase created in your browser and never leaves it;
+- it is stored encrypted with your passphrase and locks itself after a few minutes;
+- the wallet is your own Canton party, hosted on Veltra's validator but authorised only by your key:
+  no node gets the right to submit for it;
+- before signing, it decodes the transaction, recomputes its hash itself and shows you what it does;
+- sites must ask to connect, can only read your own party, and every signature opens an approval
+  window.
 
 Loop and CIP-0103 browser wallets keep working exactly as before. What the wallet changes for
 Veltra's servers, privacy and costs is set out in [docs/WALLET.md](docs/WALLET.md#what-changes-in-veltra).
@@ -88,11 +91,12 @@ featured status: [docs/FEATURED-APP.md](docs/FEATURED-APP.md).
 browser ── frontend/ (React, Vite, three.js)
    │          ├─ pricing, guards, fill tracking      shared/quote.ts, shared/settle.ts
    │          ├─ wallets                             frontend/src/ledger/
-   │          └─ Veltra Wallet (in development)      keys, storage, decoding, signing
+   │          └─ finds wallets over CIP-0103         Veltra Wallet appears like any extension
    │
    ├──► venue APIs        Cantex Connect (TestNet, MainNet) · OneSwap via /api/oneswap (DevNet)
    ├──► user's wallet     Loop · CIP-0103 · Wallet Gateway
-   └──► node gateway      Veltra Wallet only: onboarding, prepare, execute  ──► Veltra's validator
+
+extension/ (Veltra Wallet) ── keys, vault, checks, signing ──► node gateway (planned) ──► Veltra's validator
 ```
 
 ## Running it
@@ -127,6 +131,7 @@ On a Turkish (or other dotted-i) system locale the Daml tools need an English JV
 | `frontend/` | The site: pages, swap flow, wallets, the 3D scene |
 | `shared/` | Code shared by the site and scripts: venue clients, pricing and guards, proxy wrapper, network settings |
 | `api/` | Server functions next to the site: the OneSwap forwarder, later the Veltra Wallet node gateway |
+| `extension/` | Veltra Wallet, the Chrome extension: keys, vault, CIP-0103 provider, checks, approval windows |
 | `daml/` | The Veltra Pool contracts and their tests |
 | `operator/`, `config/` | The Veltra Pool operator and per-network config |
 | `scripts/` | LocalNet, proxy setup, end-to-end and smoke tests |
@@ -151,8 +156,8 @@ Its guarantees and trust model are in [SECURITY.md](SECURITY.md#the-veltra-pool)
 ## Roadmap
 
 1. First live swaps through Loop on DevNet, then MainNet
-2. **Veltra Wallet**: keys and storage, external-party onboarding, verified signing, DevNet swaps
-   ([build order](docs/WALLET.md#build-order))
+2. **Veltra Wallet**: end-to-end on LocalNet, then the node gateway and DevNet, then an external
+   review ([next steps](docs/WALLET.md#next))
 3. Veltra's validator and proxy on DevNet, then MainNet; then the featured app application
 4. CIP-0103 wallets for swaps (needs a registry endpoint per token)
 5. A minimum-output guarantee on Cantex as soon as Connect supports one

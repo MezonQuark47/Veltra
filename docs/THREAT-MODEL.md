@@ -4,8 +4,8 @@ What Veltra protects, whom it trusts and where an audit should look. It covers t
 
 - **the swap app**: a front end that prices a swap and sends the user's transfer to a venue,
   optionally through Veltra's proxy;
-- **Veltra Wallet** (in development): an in-browser key and the node gateway that relays its
-  transactions to Veltra's validator ([WALLET.md](WALLET.md));
+- **Veltra Wallet**: a Chrome extension holding the user's key, and the planned node gateway that
+  relays its transactions to Veltra's validator ([WALLET.md](WALLET.md));
 - **the Veltra Pool** (`daml/veltra`, LocalNet): self-custodial liquidity on Token Standard V2.
 
 ## Assets
@@ -57,15 +57,17 @@ What Veltra protects, whom it trusts and where an audit should look. It covers t
 
 | Threat | Mitigation | Status |
 |---|---|---|
-| Script injection reads the unlocked key | Strict CSP, Trusted Types, no third-party scripts, short unlock window, key dropped on lock | Design |
-| Malicious build exfiltrates keys | Locked dependencies, CI audit, reproducible builds with published hashes, signed releases; users told to keep large balances elsewhere | Design |
-| Offline brute force of a stolen encrypted blob | PBKDF2-SHA-256 with 600,000 iterations, passphrase strength minimum, the phrase never stored | Design |
-| Node or gateway prepares a different transaction | Local decoding against the user's intent; local hash recomputation; mismatch refuses | Design; needs tests against real prepared transactions |
+| Script injection into wallet pages | Extension CSP `script-src 'self'`, no remote code or `eval`, React escaping, key only in the worker and session storage, auto-lock | In place |
+| Malicious extension build or update | Locked dependencies, `npm audit` clean, reproducible builds from the repository, Chrome Web Store publishing; users told to keep large balances elsewhere | Partly: release process to set up |
+| Offline brute force of a stolen vault | PBKDF2-SHA-256 with 600,000 iterations, passphrase strength minimum, back-off after wrong tries | In place, tested |
+| Node or gateway prepares a different transaction | Strict decoding, local hash recomputation, own-party and command-id checks; the wallet signs its own hash | In place, tested; to confirm against a live node |
 | Someone submits in a user's name through the gateway | Gateway requires a fresh signature from the party's key over a server challenge; it cannot sign | Design |
 | Gateway abuse (spam, traffic draining) | Per-party and per-address rate limits; traffic balance monitoring | Design |
 | Validator outage | Funds unaffected; second validator and party re-hosting on the roadmap | Open |
-| Phishing clone of the site | Keys are bound to Veltra's origin; the signing screen shows the decoded transaction | Design |
-| User loses passphrase and phrase | Unrecoverable by design; phrase confirmation at onboarding, backup reminders | Design |
+| Phishing site asks for a signature | Origin from Chrome shown on every approval, http marked; the approval shows the decoded transaction; signed messages bound to the origin | In place |
+| Approval window clickjacking | Buttons armed only 0.9 s after the window is visible | In place |
+| Node given submission rights at onboarding | Proposals with submission permission, other keys or removals are refused before signing | In place, tested |
+| User loses passphrase and phrase | Unrecoverable by design; three words typed back at creation | In place |
 
 ### Veltra Pool
 

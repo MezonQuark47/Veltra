@@ -11,12 +11,12 @@ and the reward flow are tested first.
 
 ## Veltra in the application
 
-- **What it is.** A swap front end and, soon, a built-in wallet. Users swap from their own wallet;
+- **What it is.** A swap front end and its own wallet extension. Users swap from their own wallet;
   the swap fills at a venue (Cantex on MainNet). Veltra charges no fee.
 - **How it is paid.** Each swap's transfer runs inside Splice's `WalletUserProxy`, so Veltra's
   featured party confirms it and shares the app reward for its traffic (CIP-0104, about 1.0 reward
   weight per $1 of traffic burned).
-- **Veltra Wallet.** Parties of the built-in wallet are hosted on Veltra's validator. Their swaps
+- **Veltra Wallet.** Parties of the wallet extension are hosted on Veltra's validator. Their swaps
   run through the proxy from the start, and the validator pays their traffic. See
   [WALLET.md](WALLET.md).
 - **The Veltra Pool** is experimental, runs on LocalNet only, and is not the MainNet liquidity
