@@ -4,9 +4,9 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { PreparedTransaction, TopologyTransaction } from '@canton-network/core-ledger-proto'
+import { PreparedTransaction, UntypedVersionedMessage, v30_topology, v31_topology } from '@canton-network/core-ledger-proto'
 import { computeMultiHashForTopology, computeSha256CantonHash, hashPreparedTransaction } from '@canton-network/core-tx-visualizer'
-import { concat, toBase64 } from '../src/shared/bytes.ts'
+import { toBase64 } from '../src/shared/bytes.ts'
 import { deriveSecretKey, fingerprintOf, newMnemonic, publicKeyOf } from '../src/shared/keys.ts'
 import { verifyOnboarding, verifyPrepared } from '../src/shared/verify.ts'
 
@@ -19,21 +19,29 @@ const otherPk = publicKeyOf(deriveSecretKey(newMnemonic()))
 
 const key = (k: Uint8Array) => ({ format: 3, publicKey: k, scheme: 0, usage: [], keySpec: 1 })
 
-// an UntypedVersionedMessage: field 1 (bytes), field 2 (version 30)
-function versioned(inner: Uint8Array): Uint8Array {
-  const len: number[] = []
-  let n = inner.length
-  do {
-    len.push((n & 0x7f) | (n > 0x7f ? 0x80 : 0))
-    n >>>= 7
-  } while (n)
-  return concat(new Uint8Array([0x0a, ...len]), inner, new Uint8Array([0x10, 30]))
+// as the node sends them: an UntypedVersionedMessage around the transaction
+function topology(mapping: unknown, operation = 1, version: 30 | 31 = 30): string {
+  const T = version === 31 ? v31_topology.TopologyTransaction : v30_topology.TopologyTransaction
+  const data = T.toBinary(T.create({ operation, serial: 1, mapping: { mapping } as never }) as never)
+  return toBase64(UntypedVersionedMessage.toBinary(UntypedVersionedMessage.create({ wrapper: { oneofKind: 'data', data }, version })))
 }
 
-function topology(mapping: unknown, operation = 1): string {
-  const tx = TopologyTransaction.create({ operation, serial: 1, mapping: { mapping } as never })
-  return toBase64(versioned(TopologyTransaction.toBinary(tx)))
-}
+// Canton 3.5 (protocol 31): one transaction, the signing key inside the hosting mapping
+const v31Txs = (o: { permission?: number; signingKey?: Uint8Array | null } = {}) => [
+  topology(
+    {
+      oneofKind: 'partyToParticipant',
+      partyToParticipant: {
+        party: PARTY,
+        threshold: 1,
+        participants: [{ participantUid: 'participant::1220cc', permission: o.permission ?? 2, state: 3 }],
+        ...(o.signingKey === null ? {} : { partySigningKeys: { keys: [key(o.signingKey ?? pk)], threshold: 1 } }),
+      },
+    },
+    1,
+    31,
+  ),
+]
 
 const goodTxs = (permission = 2, keyFor = pk) => [
   topology({ oneofKind: 'namespaceDelegation', namespaceDelegation: { namespace: fp, targetKey: key(keyFor), isRootDelegation: true, restriction: { oneofKind: undefined } } }),
@@ -56,6 +64,18 @@ test('an honest onboarding proposal passes and the hash is the wallet’s own', 
   assert.equal(r.partyId, PARTY)
   assert.equal(toBase64(r.multiHash), await multiHashOf(txs))
   assert.deepEqual(r.hosting, [{ participantUid: 'participant::1220cc', permission: 'confirmation' }])
+})
+
+test('the Canton 3.5 single-transaction proposal passes', async () => {
+  const r = await onboarding(v31Txs())
+  assert.equal(r.partyId, PARTY)
+  assert.deepEqual(r.hosting, [{ participantUid: 'participant::1220cc', permission: 'confirmation' }])
+})
+
+test('a Canton 3.5 proposal without this key as signer, with another key or with submission rights is refused', async () => {
+  await assert.rejects(onboarding(v31Txs({ signingKey: null })), /not be signed for by this key/)
+  await assert.rejects(onboarding(v31Txs({ signingKey: otherPk })), /other keys/)
+  await assert.rejects(onboarding(v31Txs({ permission: 1 })), /submit for the party/)
 })
 
 test('a node may not get submission rights for the party', async () => {

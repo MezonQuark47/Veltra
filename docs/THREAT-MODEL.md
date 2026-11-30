@@ -60,7 +60,7 @@ What Veltra protects, whom it trusts and where an audit should look. It covers t
 | Script injection into wallet pages | Extension CSP `script-src 'self'`, no remote code or `eval`, React escaping, key only in the worker and session storage, auto-lock | In place |
 | Malicious extension build or update | Locked dependencies, `npm audit` clean, reproducible builds from the repository, Chrome Web Store publishing; users told to keep large balances elsewhere | Partly: release process to set up |
 | Offline brute force of a stolen vault | PBKDF2-SHA-256 with 600,000 iterations, passphrase strength minimum, back-off after wrong tries | In place, tested |
-| Node or gateway prepares a different transaction | Strict decoding, local hash recomputation, own-party and command-id checks; the wallet signs its own hash | In place, tested; to confirm against a live node |
+| Node or gateway prepares a different transaction | Strict decoding, local hash recomputation, own-party and command-id checks; the wallet signs its own hash | In place, tested, and verified against a Canton 3.5 node |
 | Someone submits in a user's name through the gateway | Gateway requires a fresh signature from the party's key over a server challenge; it cannot sign | Design |
 | Gateway abuse (spam, traffic draining) | Per-party and per-address rate limits; traffic balance monitoring | Design |
 | Validator outage | Funds unaffected; second validator and party re-hosting on the roadmap | Open |

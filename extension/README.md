@@ -15,6 +15,7 @@ test/             node --test: SLIP-0010 vectors, vault, site policy, onboarding
 ```powershell
 npm install
 npm test
+npm run e2e        # needs LocalNet up: joins, signs a tap of test CC, checks the balance
 npm run build      # extension in dist/: chrome://extensions → Developer mode → Load unpacked
 npm run dev:ui     # screens against a mock: http://localhost:5288/preview.html
 ```

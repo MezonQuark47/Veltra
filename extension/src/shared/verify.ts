@@ -12,7 +12,7 @@ import {
   decodePreparedTransaction,
   hashPreparedTransaction,
 } from '@canton-network/core-tx-visualizer'
-import { TopologyTransaction, type PreparedTransaction } from '@canton-network/core-ledger-proto'
+import { UntypedVersionedMessage, v30_topology, v31_topology, type PreparedTransaction } from '@canton-network/core-ledger-proto'
 import { decodeHash, equalBytes, fromBase64, toBase64 } from './bytes.ts'
 import { rawKeyOf } from './keys.ts'
 
@@ -45,40 +45,23 @@ export interface OnboardingCheck {
   hosting: Hosting[]
 }
 
-// Topology transactions come wrapped in an UntypedVersionedMessage
-// (field 1: the serialized transaction, field 2: its version). Reads the
-// wrapper by hand; a bare transaction (field 1 is a varint) passes through.
-function unwrapVersioned(bytes: Uint8Array): Uint8Array {
-  let i = 0
-  const varint = () => {
-    let shift = 0
-    let n = 0
-    for (;;) {
-      if (i >= bytes.length) fail('Truncated topology transaction')
-      const b = bytes[i++]
-      n += (b & 0x7f) * 2 ** shift
-      if (!(b & 0x80)) return n
-      shift += 7
-      if (shift > 49) fail('Malformed topology transaction')
-    }
-  }
-  let inner: Uint8Array | undefined
-  while (i < bytes.length) {
-    const tag = varint()
-    const field = Math.floor(tag / 8)
-    const wire = tag & 7
-    if (field === 1 && wire === 0) return bytes // a bare TopologyTransaction
-    if (wire === 2) {
-      const len = varint()
-      if (i + len > bytes.length) fail('Truncated topology transaction')
-      if (field === 1) inner = bytes.subarray(i, i + len)
-      i += len
-    } else if (wire === 0) varint()
-    else fail('Unexpected field in a topology transaction')
-  }
-  return inner ?? fail('Empty topology transaction')
-}
+// Topology transactions come as an UntypedVersionedMessage: the serialized
+// transaction and the protocol version of its schema. Canton 3.5 nodes send
+// version 31 (signing keys inside the hosting mapping); older ones 30.
+type AnyTopologyTx = v30_topology.TopologyTransaction | v31_topology.TopologyTransaction
 
+function decodeTopology(bytes: Uint8Array): AnyTopologyTx {
+  try {
+    const msg = UntypedVersionedMessage.fromBinary(bytes, { readUnknownField: 'throw' })
+    if (msg.wrapper.oneofKind !== 'data') fail('Empty topology transaction')
+    const data = msg.wrapper.data
+    if (msg.version === 30) return v30_topology.TopologyTransaction.fromBinary(data, { readUnknownField: 'throw' })
+    if (msg.version === 31) return v31_topology.TopologyTransaction.fromBinary(data, { readUnknownField: 'throw' })
+    return fail(`Unsupported topology version ${msg.version}`)
+  } catch (e) {
+    throw e instanceof VerificationError ? e : new VerificationError('A topology transaction could not be decoded')
+  }
+}
 /**
  * Checks what the node returned for a new party before the key signs it:
  * the party and fingerprint are this key's, every transaction only adds
@@ -106,17 +89,13 @@ export async function verifyOnboarding(input: {
   }
   const hosting: Hosting[] = []
   let sawPartyToParticipant = false
+  let sawOwnSigningKey = false
   const hashes: Uint8Array[] = []
 
   for (const b64 of input.topologyTransactions) {
     const bytes = fromBase64(b64)
     hashes.push(await computeSha256CantonHash(PURPOSE_TOPOLOGY_TX, bytes))
-    let tx: TopologyTransaction
-    try {
-      tx = TopologyTransaction.fromBinary(unwrapVersioned(bytes), { readUnknownField: 'throw' })
-    } catch (e) {
-      throw e instanceof VerificationError ? e : new VerificationError('A topology transaction could not be decoded')
-    }
+    const tx = decodeTopology(bytes)
     if (tx.operation !== OP_ADD_REPLACE) fail('A topology transaction would remove something')
     const m = tx.mapping?.mapping
     switch (m?.oneofKind) {
@@ -129,14 +108,17 @@ export async function verifyOnboarding(input: {
         const p = m.partyToKeyMapping
         if (p.party !== expectedParty) fail('A key mapping is for another party')
         if (p.threshold !== 1 || p.signingKeys.length !== 1 || !ownKey(p.signingKeys[0])) fail('The party would be controlled by other keys')
+        sawOwnSigningKey = true
         break
       }
       case 'partyToParticipant': {
         const p = m.partyToParticipant
         if (p.party !== expectedParty) fail('A hosting transaction is for another party')
         if (!p.participants.length) fail('The party would have no hosting node')
-        if (p.partySigningKeys && (p.partySigningKeys.threshold !== 1 || p.partySigningKeys.keys.length !== 1 || !ownKey(p.partySigningKeys.keys[0])))
-          fail('The party would be controlled by other keys')
+        if (p.partySigningKeys) {
+          if (p.partySigningKeys.threshold !== 1 || p.partySigningKeys.keys.length !== 1 || !ownKey(p.partySigningKeys.keys[0])) fail('The party would be controlled by other keys')
+          sawOwnSigningKey = true
+        }
         for (const h of p.participants) {
           if (h.permission === PERMISSION_SUBMISSION) fail('A node would be allowed to submit for the party without its key')
           if (h.permission !== PERMISSION_CONFIRMATION && h.permission !== PERMISSION_OBSERVATION) fail('Unknown hosting permission')
@@ -150,6 +132,7 @@ export async function verifyOnboarding(input: {
     }
   }
   if (!sawPartyToParticipant) fail('The party would not be hosted anywhere')
+  if (!sawOwnSigningKey) fail('The party would not be signed for by this key')
 
   const multiHash = await computeSha256CantonHash(PURPOSE_MULTI_TOPOLOGY, await computeMultiHashForTopology(hashes))
   if (!equalBytes(multiHash, decodeHash(input.multiHash))) fail('The node’s onboarding hash does not match its transactions')

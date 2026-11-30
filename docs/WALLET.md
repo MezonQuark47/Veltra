@@ -4,9 +4,10 @@ A non-custodial Canton wallet, shipped as a Chrome extension (Manifest V3). Sour
 [`extension/`](../extension).
 
 > **Status: first build.** Key handling, the vault, the CIP-0103 provider, the approval windows
-> and every check below are implemented and unit-tested. Onboarding and signing run against a
-> Splice LocalNet; they have not yet been exercised end to end against a live node. DevNet,
-> TestNet and MainNet wait for the Veltra node gateway. Not audited.
+> and every check below are implemented and unit-tested. Onboarding and signing are verified end to
+> end against a Splice LocalNet running Canton 3.5 (`npm run e2e`): the wallet's recomputed
+> onboarding multi-hash and transaction hash both match the node's, and the node accepts the
+> signatures. DevNet, TestNet and MainNet wait for the Veltra node gateway. Not audited.
 
 ## Design goals
 
@@ -68,6 +69,11 @@ of it.
      can act for the party without its key;
    - the multi-hash it recomputes from the transactions (per-transaction purpose 11, combined
      purpose 55) equals the node's.
+
+   Transactions are decoded with the schema of the protocol version they carry: Canton 3.5 nodes
+   send version 31, one party-to-participant transaction with the party's signing key inside it;
+   older nodes send version 30 with separate namespace and key mappings. Either way the wallet's key
+   must be the party's only signing key.
 3. Only then does it sign the multi-hash and allocate the party.
 
 ## Signing
@@ -132,6 +138,7 @@ closing the window refuses it.
 cd extension
 npm install
 npm test          # keys, vault, site policy, onboarding and transaction checks
+npm run e2e       # against a running LocalNet: onboarding, a signed tap of test CC, the balance
 npm run build     # writes extension/dist
 ```
 
@@ -140,7 +147,7 @@ In Chrome: `chrome://extensions`, turn on Developer mode, **Load unpacked**, pic
 
 ## Next
 
-1. End-to-end on LocalNet: onboarding, a transfer, a swap on the Veltra Pool.
+1. The extension in a real browser against LocalNet: join, connect from the Veltra site, a transfer.
 2. The node gateway: signed-challenge auth, rate limits, relayed calls.
 3. DevNet, then an external security review before any MainNet release.
 4. Balances and transfers inside the extension.

@@ -7,11 +7,12 @@
     "build": "node build.mjs",
     "dev:ui": "vite --port 5288",
     "typecheck": "tsc --noEmit",
-    "test": "node --test test/*.test.ts"
+    "test": "node --test test/*.test.ts",
+    "e2e": "node e2e/localnet.ts"
   },
   "dependencies": {
-    "@canton-network/core-ledger-proto": "1.17.0",
-    "@canton-network/core-tx-visualizer": "1.17.0",
+    "@canton-network/core-ledger-proto": "1.18.0",
+    "@canton-network/core-tx-visualizer": "1.18.0",
     "@fontsource-variable/archivo": "5.3.0",
     "@fontsource-variable/martian-mono": "5.3.0",
     "@noble/curves": "2.4.0",
@@ -27,6 +28,6 @@
     "@types/react-dom": "19.1.2",
     "@vitejs/plugin-react": "4.4.1",
     "typescript": "5.8.3",
-    "vite": "6.3.5"
+    "vite": "6.4.6"
   }
 }

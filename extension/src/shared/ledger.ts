@@ -149,7 +149,9 @@ export class Ledger {
     })
   }
 
-  prepare(p: PrepareParams) {
+  async prepare(p: PrepareParams) {
+    // the reference marks it optional, but Canton 3.5 nodes require it
+    const synchronizerId = p.synchronizerId ?? (await this.synchronizerId())
     return this.call<PrepareResult>('POST', '/v2/interactive-submission/prepare', {
       ...(this.userId ? { userId: this.userId } : {}),
       commandId: p.commandId,
@@ -157,7 +159,7 @@ export class Ledger {
       actAs: p.actAs,
       readAs: p.readAs ?? [],
       disclosedContracts: p.disclosedContracts ?? [],
-      ...(p.synchronizerId ? { synchronizerId: p.synchronizerId } : {}),
+      synchronizerId,
       packageIdSelectionPreference: p.packageIdSelectionPreference ?? [],
       hashingSchemeVersion: 'HASHING_SCHEME_VERSION_V2',
       verboseHashing: false,
@@ -168,6 +170,8 @@ export class Ledger {
     return this.call<{ updateId: string; completionOffset: number }>('POST', '/v2/interactive-submission/executeAndWait', {
       preparedTransaction,
       partySignatures: { signatures: [{ party, signatures: [signature] }] },
+      // required by Canton 3.5 nodes; the same command id is not run twice within 5 minutes
+      deduplicationPeriod: { DeduplicationDuration: { value: { seconds: 300, nanos: 0 } } },
       submissionId: crypto.randomUUID(),
       hashingSchemeVersion,
       ...(this.userId ? { userId: this.userId } : {}),
