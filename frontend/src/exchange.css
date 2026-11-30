@@ -1,0 +1,415 @@
+/* The Veltra theme. Night-blue ink, one electric accent (volt) and a cool
+   second (ice); CC is cyan and the other side signal pink, the same two
+   colours as the speed lines. Type is wide: Archivo stretched for headings,
+   Martian Mono for numbers and labels. Buttons and the wordmark lean
+   forward, cut as parallelograms. Loaded last, so it re-points the tokens
+   the rest of the stylesheets use. */
+
+:root {
+  --ink-0: #05070c;
+  --ink-1: #090c13;
+  --ink-2: #0e131c;
+  --panel: rgba(9, 12, 19, 0.72);
+  --panel-solid: #090c13;
+  --line: rgba(230, 238, 250, 0.09);
+  --line-2: rgba(230, 238, 250, 0.18);
+  --text: #e6eefa;
+  --muted: #7d899e;
+  --faint: #485367;
+  --volt: #c8f432;
+  --volt-hi: #e6ff8f;
+  --ice: #4fd8ff;
+  --accent: var(--volt);
+  --accent-hi: var(--volt-hi);
+  --accent-lo: #6f8a12;
+  --signal: var(--volt);
+  --signal-lo: #6f8a12;
+  --cc: #4fd8ff;
+  --usd: #ff5fa2;
+  --radius: 10px;
+  /* the forward lean every button and badge is cut with */
+  --lean: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+
+  --serif: 'Archivo Variable', 'Segoe UI', sans-serif;
+  --sans: 'Archivo Variable', 'Segoe UI', sans-serif;
+  --mono: 'Martian Mono Variable', ui-monospace, monospace;
+}
+
+body {
+  background: var(--ink-0);
+  font-stretch: 100%;
+}
+/* a faint engineering grid over the scene, under the content, fading
+   towards the bottom (the vignette layer sits between the two) */
+.vignette::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(230, 238, 250, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(230, 238, 250, 0.035) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: linear-gradient(to bottom, #000 0%, transparent 85%);
+}
+.mono {
+  font-weight: 400;
+  font-stretch: 87.5%;
+}
+
+/* ---------- type: wide and heavy, the second line in volt ---------- */
+.display {
+  font-family: var(--sans);
+  font-weight: 800;
+  font-stretch: 125%;
+  font-size: clamp(38px, 4.6vw, 80px);
+  line-height: 0.92;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+  text-shadow: none;
+}
+.display em,
+.display .accent em {
+  font-style: italic;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  color: var(--volt);
+}
+.eyebrow {
+  font-family: var(--mono);
+  font-stretch: 87.5%;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--ice);
+}
+.lede,
+.whisper {
+  color: #c3cede;
+}
+
+/* ---------- top bar ---------- */
+.wordmark {
+  font-family: var(--sans);
+  font-weight: 800;
+  font-stretch: 125%;
+  font-size: 17px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  gap: 10px;
+}
+.mark {
+  width: 22px;
+  height: 20px;
+  border-radius: 0;
+  background: none;
+  flex: none;
+  transition: transform 0.35s var(--ease);
+}
+.wordmark:hover .mark {
+  transform: skewX(-8deg) translateX(1px);
+}
+.tabs {
+  background: transparent;
+  border-color: transparent;
+  backdrop-filter: none;
+}
+.tabs button {
+  color: rgba(230, 238, 250, 0.6);
+}
+.tab-bg {
+  background: rgba(230, 238, 250, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(230, 238, 250, 0.14);
+}
+.wallet-connect {
+  background: var(--volt) !important;
+  color: var(--ink-0) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  clip-path: var(--lean);
+  padding-left: 22px !important;
+  padding-right: 22px !important;
+  font-weight: 700;
+  box-shadow: none !important;
+}
+.topbar::before {
+  background: linear-gradient(to bottom, rgba(5, 7, 12, 0.92), rgba(5, 7, 12, 0.7));
+}
+
+/* ---------- buttons and panels ---------- */
+.primary {
+  color: var(--ink-0);
+  background: var(--volt);
+  border-radius: 0;
+  clip-path: var(--lean);
+  font-weight: 700;
+  font-stretch: 112%;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  box-shadow: none;
+}
+.primary::before {
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.75) 50%, transparent 65%);
+}
+.primary:disabled {
+  filter: none;
+  background: rgba(230, 238, 250, 0.08);
+  color: var(--muted);
+}
+.panel {
+  background: var(--panel);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--line);
+}
+
+/* ---------- the backdrop ---------- */
+.vignette {
+  background: linear-gradient(90deg, transparent 55%, rgba(5, 7, 12, 0.35) 85%);
+}
+.page:has(.scene-stage)::before {
+  background: radial-gradient(ellipse 70% 60% at 30% 52%, rgba(5, 7, 12, 0.5), rgba(5, 7, 12, 0) 70%);
+}
+.scene-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100vw;
+  height: 100vh;
+  display: block;
+  pointer-events: none;
+}
+.sweep {
+  background: linear-gradient(90deg, transparent, var(--cc) 35%, var(--usd) 70%, transparent);
+  box-shadow: none;
+}
+/* phones: two soft token-coloured glows instead of the live 3D scene */
+.still-backdrop {
+  background:
+    radial-gradient(circle at 28% 30%, rgba(79, 216, 255, 0.22), transparent 32%),
+    radial-gradient(circle at 74% 62%, rgba(255, 95, 162, 0.2), transparent 32%),
+    var(--ink-0);
+}
+.still-backdrop::after {
+  display: none;
+}
+.still-scene .scene-stage {
+  background: none;
+}
+
+/* ================================================================
+   The swap card, in the Exchange card language: one glass slab, soft
+   inset fields, wide numbers, a cyan dot for what you send and a pink dot
+   for what you get, the same two colours as the speed lines.
+   ================================================================ */
+.panel::before {
+  display: none;
+}
+.panel {
+  border-radius: 10px;
+  box-shadow: 0 40px 80px -40px rgba(0, 0, 0, 0.9);
+}
+.tilt::after {
+  display: none;
+}
+.card-head h2,
+.card-head h3 {
+  font-family: var(--sans);
+  font-weight: 800;
+  font-stretch: 125%;
+  text-transform: uppercase;
+  letter-spacing: 0;
+}
+.swap-card .card-head {
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+.card-title {
+  display: grid;
+  gap: 4px;
+}
+.card-live {
+  font: 11px var(--mono);
+  color: var(--signal);
+}
+.slippage {
+  align-items: center;
+  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--line);
+}
+.slip-label {
+  font: 10.5px var(--mono);
+  color: var(--faint);
+  padding: 0 6px 0 8px;
+}
+.slippage button.on {
+  background: var(--volt);
+  color: var(--ink-0);
+}
+.leg,
+.leg-in,
+.leg-out {
+  padding: 14px 16px 12px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.leg:focus-within {
+  border-color: var(--line-2);
+}
+.leg-top {
+  font: 11px var(--mono);
+  align-items: center;
+}
+.leg-top .link {
+  font: 11px var(--mono);
+  color: var(--muted);
+}
+.leg-top .link:hover {
+  color: var(--text);
+}
+.leg-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.leg-label i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.dot-in {
+  background: var(--cc);
+  box-shadow: 0 0 10px var(--cc);
+}
+.dot-out {
+  background: var(--usd);
+  box-shadow: 0 0 10px var(--usd);
+}
+.amount {
+  font-family: var(--sans);
+  font-size: 40px;
+  font-weight: 400;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+.amount.out {
+  color: var(--text);
+}
+.leg-foot {
+  font-size: 11px;
+}
+.token-chip {
+  background: rgba(255, 255, 255, 0.07);
+  border: 0;
+  font-weight: 600;
+}
+.token-chip:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.flip-wrap {
+  height: 8px;
+}
+.flip {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--ink-1);
+  border: 1px solid var(--line-2);
+  color: var(--text);
+  box-shadow: 0 0 0 4px var(--ink-0);
+}
+.flip:hover {
+  border-color: var(--text);
+}
+.terms p,
+.details {
+  font-family: var(--mono);
+}
+.terms {
+  margin: 14px 2px 0;
+}
+.details {
+  font-size: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.swap-card .primary {
+  padding: 18px;
+  font-size: 15px;
+}
+.glyph-cc {
+  color: #d6f7ff;
+  background: radial-gradient(circle at 35% 30%, rgba(79, 216, 255, 0.6), rgba(79, 216, 255, 0.18));
+}
+.glyph-usd {
+  color: #ffe0ee;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 95, 162, 0.6), rgba(255, 95, 162, 0.18));
+}
+.timeline li.done .dot {
+  background: var(--signal);
+}
+
+/* ================================================================
+   Polish: wallet chip, small screens, details
+   ================================================================ */
+html {
+  scrollbar-color: #202838 transparent;
+}
+::selection {
+  background: var(--cc);
+  color: var(--ink-0);
+}
+
+/* the wallet chip: the full party on wide screens, "88476c…f219" on narrow ones */
+.party-short {
+  display: none;
+}
+.wallet-off {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+.wallet-off:hover {
+  color: var(--text);
+}
+@media (max-width: 760px) {
+  .party-long {
+    display: none;
+  }
+  .party-short {
+    display: inline;
+  }
+  .wallet-off-label {
+    display: none;
+  }
+  .wallet-off {
+    padding: 8px;
+  }
+}
+
+@media (max-width: 640px) {
+  .amount {
+    font-size: 30px;
+  }
+}
+
+/* phones show no 3D, so the pages do not keep room for it at the top */
+.still-scene .narrative {
+  padding-top: 4vh;
+}
+.still-scene .page.page-trade {
+  padding-top: 4vh;
+}
+.still-scene .scene-stage {
+  display: none;
+}
+
+/* the empty price chart: a quiet line, not a big empty box */
+.spark-empty {
+  font: 11px var(--mono);
+  color: var(--faint);
+}

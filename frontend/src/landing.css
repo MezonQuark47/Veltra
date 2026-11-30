@@ -1,0 +1,722 @@
+/* The landing (pages/Landing.tsx). Everything here is scoped to .lv. */
+
+.lv {
+  position: relative;
+  min-width: 0;
+  overflow-x: clip;
+  margin: 0 calc(-1 * clamp(16px, 4vw, 56px));
+}
+.lv section {
+  position: relative;
+}
+.lv em {
+  font-style: italic;
+  color: var(--volt);
+}
+
+/* shared bits */
+.lv-tag {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font: 11px var(--mono);
+  font-stretch: 87.5%;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ice);
+}
+.lv-tick {
+  width: 26px;
+  height: 2px;
+  background: var(--volt);
+  transform: skewX(-30deg);
+}
+.lv-h2 {
+  margin: 0;
+  font: 800 clamp(40px, 5.6vw, 96px) / 0.9 var(--sans);
+  font-stretch: 125%;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+}
+.lv-h2.xl {
+  font-size: clamp(52px, 8.4vw, 150px);
+}
+.lv-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font: 700 14px var(--sans);
+  font-stretch: 112%;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-0);
+  background: var(--volt);
+  clip-path: var(--lean);
+  padding: 18px 34px;
+  border: 0;
+  cursor: pointer;
+  transition:
+    transform 0.25s var(--ease),
+    background 0.2s;
+}
+.lv-btn:hover {
+  background: var(--volt-hi);
+  transform: translateX(4px);
+}
+.lv-btn.lg {
+  font-size: 16px;
+  padding: 24px 44px;
+}
+.lv-btn.sm {
+  padding: 10px 22px;
+  font-size: 12px;
+  justify-self: start;
+}
+.lv-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font: 12px var(--mono);
+  color: var(--text);
+  opacity: 0.7;
+}
+.lv-link:hover {
+  opacity: 1;
+  color: var(--volt);
+}
+
+/* ---------------------------------------------------------------- HUD */
+.lv-hud {
+  position: fixed;
+  right: clamp(10px, 1.6vw, 26px);
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 10;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  font: 10px var(--mono);
+  color: var(--muted);
+  pointer-events: none;
+}
+.lv-hud-k {
+  color: var(--volt);
+  font-style: italic;
+}
+.lv-hud-bar {
+  width: 2px;
+  height: 160px;
+  background: var(--line-2);
+  position: relative;
+}
+.lv-hud-bar i {
+  position: absolute;
+  inset: 0 0 auto;
+  background: var(--volt);
+  box-shadow: 0 0 10px var(--volt);
+}
+.lv-hud-v {
+  writing-mode: vertical-rl;
+  letter-spacing: 0.1em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------- hero */
+.lv-hero {
+  /* the top bar and the page's top padding sit above it (about 107px) */
+  height: calc(100vh - 107px);
+  min-height: 540px;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: 40px clamp(16px, 4vw, 56px) 0;
+}
+.lv-hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.lv-live {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font: 11px var(--mono);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.lv-pip {
+  width: 7px;
+  height: 7px;
+  background: var(--volt);
+  transform: rotate(45deg);
+  animation: lv-pip 1.6s ease-in-out infinite;
+}
+.lv-live.off .lv-pip {
+  background: var(--faint);
+  animation: none;
+}
+@keyframes lv-pip {
+  50% {
+    opacity: 0.25;
+  }
+}
+.lv-hero-mid {
+  align-self: end;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 32px;
+  padding-bottom: 2vh;
+  flex-wrap: wrap;
+}
+.lv-claim {
+  margin: 0;
+  max-width: 13ch;
+  font: 700 clamp(22px, 2.3vw, 36px) / 1.05 var(--sans);
+  font-stretch: 112%;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+}
+.lv-hero-cta {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+}
+.lv-word {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  justify-content: space-between;
+  font: 900 14.2vw/0.8 var(--sans);
+  font-stretch: 125%;
+  letter-spacing: -0.04em;
+  color: var(--text);
+  user-select: none;
+  white-space: nowrap;
+}
+.lv-word > span {
+  display: inline-flex;
+  overflow: hidden;
+  padding-top: 0.04em;
+}
+.lv-word b {
+  display: inline-block;
+  font-weight: 900;
+}
+/* the second half is drawn in outline, like the glass arm of the V */
+.lv-word > span + span b {
+  color: transparent;
+  -webkit-text-stroke: 2px var(--ice);
+}
+
+/* ---------------------------------------------------------------- band */
+.lv-band {
+  padding: 14vh 0 10vh;
+  display: grid;
+  gap: 8px;
+}
+.lv-row {
+  overflow: hidden;
+  white-space: nowrap;
+  border-block: 1px solid var(--line);
+  padding: 14px 0;
+  background: rgba(5, 7, 12, 0.55);
+  backdrop-filter: blur(6px);
+}
+.lv-row-in {
+  display: inline-flex;
+  will-change: transform;
+}
+.lv-row-in > span {
+  display: inline-flex;
+}
+.lv-row-in > span > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  padding-right: 0.5em;
+  font: 800 clamp(22px, 3vw, 44px) / 1 var(--sans);
+  font-stretch: 125%;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.lv-row.big .lv-row-in > span > span {
+  font-size: clamp(56px, 9vw, 160px);
+  color: var(--text);
+}
+.lv-row .lv-row-in > span > span.out {
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--volt);
+}
+.lv-row-in i {
+  font-style: normal;
+  color: var(--volt);
+  font-weight: 300;
+}
+
+/* ---------------------------------------------------------------- the run */
+.lv-run-pin {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  grid-template-columns: minmax(0, 1fr);
+  padding-top: 96px;
+}
+.lv-run-head {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 28px;
+  padding: 0 clamp(16px, 4vw, 56px);
+}
+.lv-run-line {
+  position: relative;
+  height: 2px;
+  background: var(--line-2);
+}
+.lv-run-line i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--volt);
+  box-shadow: 0 0 12px var(--volt);
+}
+.lv-run-line b {
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  background: var(--ink-0);
+  border: 2px solid var(--line-2);
+  transform: rotate(45deg);
+  transition:
+    background 0.3s,
+    border-color 0.3s;
+}
+.lv-run-line b.on {
+  background: var(--volt);
+  border-color: var(--volt);
+}
+.lv-run-count {
+  font: 11px var(--mono);
+  color: var(--text);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  min-width: 15ch;
+  text-align: right;
+}
+.lv-track {
+  display: flex;
+  align-items: center;
+  gap: clamp(20px, 3vw, 48px);
+  padding: 0 clamp(60px, 8vw, 140px) 0 clamp(16px, 4vw, 56px);
+  width: max-content;
+  will-change: transform;
+}
+.lv-station {
+  position: relative;
+  width: clamp(320px, 34vw, 520px);
+  min-height: 58vh;
+  padding: 34px 32px 30px;
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  background: rgba(9, 12, 19, 0.7);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--line);
+  clip-path: polygon(28px 0, 100% 0, 100% calc(100% - 28px), calc(100% - 28px) 100%, 0 100%, 0 28px);
+  transition:
+    border-color 0.4s,
+    transform 0.6s var(--ease);
+}
+.lv-station.on {
+  border-color: rgba(200, 244, 50, 0.45);
+  transform: translateY(-10px);
+}
+.lv-station-n {
+  font: 900 clamp(90px, 10vw, 170px) / 0.8 var(--sans);
+  font-stretch: 125%;
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--line-2);
+  transition: -webkit-text-stroke-color 0.4s;
+}
+.lv-station.on .lv-station-n {
+  -webkit-text-stroke-color: var(--volt);
+}
+.lv-station-k {
+  font: 11px var(--mono);
+  color: var(--ice);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+.lv-station h3 {
+  margin: 0;
+  font: 800 clamp(24px, 2.2vw, 34px) / 1 var(--sans);
+  font-stretch: 118%;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+}
+.lv-station p {
+  margin: 0;
+  color: #a9b5c8;
+  line-height: 1.55;
+  font-size: 15px;
+}
+.lv-station-d {
+  margin-top: 10px;
+  align-self: end;
+  font: 11px var(--mono);
+  color: var(--volt);
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.lv-station-intro {
+  background: none;
+  backdrop-filter: none;
+  border: 0;
+  clip-path: none;
+  width: clamp(360px, 44vw, 720px);
+  align-content: center;
+}
+.lv-station-intro h2 {
+  margin: 0;
+  font: 800 clamp(36px, 4.4vw, 76px) / 0.95 var(--sans);
+  font-stretch: 125%;
+  text-transform: uppercase;
+  letter-spacing: -0.035em;
+}
+
+/* ---------------------------------------------------------------- wallet */
+.lv-wallet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(24px, 6vw, 110px);
+  padding: 16vh clamp(16px, 4vw, 56px) 10vh;
+}
+.lv-wallet-pin {
+  position: sticky;
+  top: 18vh;
+  align-self: start;
+  display: grid;
+  gap: 26px;
+  justify-items: start;
+}
+.lv-wallet-steps {
+  display: grid;
+  gap: 0;
+}
+.lv-wallet-steps .lv-h2 {
+  margin-bottom: 8vh;
+}
+.lv-step {
+  min-height: 52vh;
+  display: grid;
+  align-content: center;
+  gap: 14px;
+  border-top: 1px solid var(--line);
+  opacity: 0.3;
+  transition: opacity 0.5s;
+}
+.lv-step.on {
+  opacity: 1;
+}
+.lv-step-k {
+  font: 11px var(--mono);
+  color: var(--ice);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+.lv-step h3 {
+  margin: 0;
+  font: 800 clamp(28px, 3vw, 48px) / 0.95 var(--sans);
+  font-stretch: 120%;
+  text-transform: uppercase;
+  letter-spacing: -0.025em;
+}
+.lv-step p {
+  margin: 0;
+  max-width: 44ch;
+  color: #a9b5c8;
+  line-height: 1.6;
+}
+
+.lv-device {
+  width: min(100%, 400px);
+  aspect-ratio: 0.72;
+  padding: 26px;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 22px;
+  background:
+    linear-gradient(160deg, rgba(200, 244, 50, 0.08), transparent 40%),
+    linear-gradient(330deg, rgba(79, 216, 255, 0.1), transparent 45%),
+    rgba(9, 12, 19, 0.82);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--line-2);
+  clip-path: polygon(34px 0, 100% 0, 100% calc(100% - 34px), calc(100% - 34px) 100%, 0 100%, 0 34px);
+  box-shadow: 0 40px 120px -40px rgba(79, 216, 255, 0.25);
+}
+.lv-device-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 800 14px var(--sans);
+  font-stretch: 125%;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.lv-device-top svg {
+  width: 22px;
+  height: 20px;
+}
+.lv-device-top i {
+  margin-left: auto;
+  font: 10px var(--mono);
+  font-style: normal;
+  color: var(--ink-0);
+  background: var(--volt);
+  padding: 4px 10px;
+  clip-path: var(--lean);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.lv-device-body {
+  display: grid;
+  align-content: center;
+  gap: 10px;
+}
+.lv-device-l {
+  font: 10px var(--mono);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.lv-device-body b {
+  font: 700 20px var(--sans);
+  font-stretch: 112%;
+  margin-bottom: 12px;
+}
+.lv-key {
+  font: 13px var(--mono);
+  color: var(--ice);
+  padding: 12px 14px;
+  background: rgba(79, 216, 255, 0.06);
+  border: 1px solid rgba(79, 216, 255, 0.2);
+  margin-bottom: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lv-words {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.lv-words span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 10px var(--mono);
+  color: var(--faint);
+  padding: 8px;
+  background: rgba(230, 238, 250, 0.04);
+}
+.lv-words i {
+  flex: 1;
+  height: 6px;
+  background: rgba(230, 238, 250, 0.14);
+}
+.lv-sign {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--line-2);
+  font: 13px var(--mono);
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+.lv-sign b {
+  font: 500 13px var(--mono);
+  color: var(--text);
+  margin: 0;
+}
+.lv-sign .ok {
+  color: var(--volt);
+}
+.lv-device-dots {
+  display: flex;
+  gap: 8px;
+}
+.lv-device-dots i {
+  height: 3px;
+  flex: 1;
+  background: var(--line-2);
+  transition: background 0.4s;
+}
+.lv-device-dots i.on {
+  background: var(--volt);
+}
+
+/* ---------------------------------------------------------------- numbers */
+.lv-numbers {
+  padding: 18vh clamp(16px, 4vw, 56px) 12vh;
+  display: grid;
+  gap: 8vh;
+}
+.lv-figs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--line-2);
+}
+.lv-fig {
+  padding: 34px 24px 30px 0;
+  border-right: 1px solid var(--line);
+  display: grid;
+  gap: 12px;
+}
+.lv-fig + .lv-fig {
+  padding-left: 24px;
+}
+.lv-fig:last-child {
+  border-right: 0;
+}
+.lv-fig b {
+  font: 900 clamp(48px, 6vw, 108px) / 0.9 var(--sans);
+  font-stretch: 125%;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.lv-fig:first-child b {
+  color: var(--volt);
+}
+.lv-fig span {
+  font: 11px var(--mono);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.lv-ticker {
+  overflow: hidden;
+  border-block: 1px solid var(--line);
+  padding: 16px 0;
+  white-space: nowrap;
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+.lv-ticker-in {
+  display: inline-flex;
+  animation: lv-tick 40s linear infinite;
+}
+.lv-ticker-in > span {
+  display: inline-flex;
+}
+.lv-ticker-in > span > span {
+  padding-right: 56px;
+  font: 13px var(--mono);
+  color: var(--muted);
+}
+.lv-ticker b {
+  color: var(--text);
+  font-weight: 500;
+  margin-right: 8px;
+}
+@keyframes lv-tick {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* ---------------------------------------------------------------- finale */
+.lv-finale {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: 1fr auto;
+  align-items: center;
+  gap: 40px;
+  padding: 14vh clamp(16px, 4vw, 56px) 0;
+}
+.lv-finale-copy {
+  display: grid;
+  gap: 44px;
+  justify-items: start;
+}
+.lv-quote {
+  width: 340px;
+  padding: 26px;
+  display: grid;
+  gap: 12px;
+  background: rgba(9, 12, 19, 0.78);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--line-2);
+  clip-path: polygon(24px 0, 100% 0, 100% calc(100% - 24px), calc(100% - 24px) 100%, 0 100%, 0 24px);
+}
+.lv-quote-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+}
+.lv-quote-row b {
+  font: 800 32px var(--sans);
+  font-stretch: 112%;
+  letter-spacing: -0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lv-quote-eq {
+  font: 14px var(--mono);
+  color: var(--faint);
+}
+.lv-chip {
+  font: 600 12px var(--mono);
+  padding: 6px 12px;
+  clip-path: var(--lean);
+  color: var(--ink-0);
+}
+.lv-chip.cc {
+  background: var(--cc);
+}
+.lv-chip.usd {
+  background: var(--usd);
+}
+.lv-quote .lv-link {
+  justify-self: start;
+  margin-top: 6px;
+}
+.lv-foot {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 26px 0 30px;
+  border-top: 1px solid var(--line);
+  font: 11px var(--mono);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.lv-foot a {
+  color: var(--text);
+  text-decoration: none;
+}
+.lv-foot a:hover {
+  color: var(--volt);
+}
+
+/* the landing ends with its own footer */
+.app:has(main.is-landing) > .foot {
+  display: none;
+}
+main.is-landing,
+main.is-landing > div {
+  min-width: 0;
+}

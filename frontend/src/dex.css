@@ -1,0 +1,538 @@
+/* The DEX's own pieces: the wallet, the term picker, request rows, the
+   history. Same tokens and materials as the rest of the app. */
+
+/* ---------------------------------------------------------------- wallet */
+
+.wallet {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.wallet-connect {
+  padding: 9px 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(230, 238, 250, 0.55);
+  color: var(--accent-hi);
+  font-size: 13px;
+  letter-spacing: 0.01em;
+  background: linear-gradient(180deg, rgba(230, 238, 250, 0.14), rgba(230, 238, 250, 0.04));
+  transition: border-color var(--dur-fast), background var(--dur-fast), transform var(--dur-fast) var(--ease-out);
+}
+.wallet-connect:hover:not(:disabled) {
+  border-color: var(--accent-hi);
+  background: linear-gradient(180deg, rgba(230, 238, 250, 0.22), rgba(230, 238, 250, 0.08));
+  transform: translateY(-1px);
+}
+.wallet-connect:disabled {
+  opacity: 0.6;
+}
+.wallet-party {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line-2);
+  background: rgba(0, 0, 0, 0.25);
+  font-size: 12px;
+  color: var(--text);
+}
+.wallet-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--signal);
+  box-shadow: 0 0 0 3px rgba(200, 244, 50, 0.18);
+}
+
+.dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(2, 4, 8, 0.62);
+  backdrop-filter: blur(6px);
+  animation: fade-in var(--dur-base) var(--ease-out);
+}
+.dialog {
+  position: fixed;
+  z-index: 81;
+  top: 50%;
+  left: 50%;
+  width: min(460px, calc(100vw - 32px));
+  transform: translate(-50%, -50%);
+  display: grid;
+  gap: 14px;
+  padding: 26px;
+  border-radius: var(--radius);
+  background: var(--panel-solid);
+  border: 1px solid var(--line-2);
+  box-shadow: 0 40px 120px -30px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(230, 238, 250, 0.08);
+  animation: rise-in var(--dur-base) var(--ease-out);
+}
+.dialog h2 {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 28px;
+  letter-spacing: -0.01em;
+}
+.dialog-close {
+  justify-self: end;
+}
+.wallet-options {
+  display: grid;
+  gap: 10px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.wallet-options button {
+  width: 100%;
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  padding: 16px 18px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.02);
+  transition: border-color var(--dur-fast), background var(--dur-fast);
+}
+.wallet-options button:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: rgba(230, 238, 250, 0.06);
+}
+.wallet-options button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.wallet-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  color: var(--text);
+}
+.wallet-icon {
+  border-radius: 5px;
+}
+.wallet-note {
+  color: var(--accent);
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+@keyframes rise-in {
+  from { opacity: 0; transform: translate(-50%, calc(-50% + 12px)); }
+}
+
+/* ---------------------------------------------------------------- tabs */
+
+.tab-badge {
+  position: relative;
+  margin-left: 6px;
+  display: inline-grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: 10px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--ink-0);
+  background: var(--accent);
+}
+
+/* ---------------------------------------------------------------- liquidity */
+
+.term-pick {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+.term-pick > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.term-pick button {
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line-2);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--muted);
+  transition: border-color var(--dur-fast), color var(--dur-fast), background var(--dur-fast);
+}
+.term-pick button:hover {
+  color: var(--text);
+  border-color: var(--accent-lo);
+}
+.term-pick button.on {
+  color: var(--ink-0);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.ghost.small {
+  padding: 6px 12px;
+  font-size: 12.5px;
+  border-radius: 10px;
+}
+.link.small {
+  font-size: 12px;
+}
+.link:disabled {
+  opacity: 0.5;
+}
+
+.pending-note {
+  margin-bottom: 8px;
+  color: var(--accent);
+}
+.pending-list li {
+  opacity: 0.85;
+}
+.pending-list li .ghost {
+  margin-left: auto;
+}
+
+/* ---------------------------------------------------------------- portfolio */
+
+.incoming {
+  border-color: rgba(230, 238, 250, 0.35);
+}
+.incoming .holding-list li {
+  flex-wrap: wrap;
+}
+.receipt-list.history li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+}
+.receipt-list.history li .cid {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+.receipt-list.history li.warn .mono {
+  color: var(--rose);
+}
+.rail code,
+.panel code {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--accent-hi);
+  word-break: break-all;
+}
+
+@media (max-width: 860px) {
+  .wallet .link {
+    display: none;
+  }
+  .wallet-party {
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* ---------------------------------------------------------------- swap */
+
+.token-trigger {
+  color: var(--text);
+  transition: border-color var(--dur-fast), background var(--dur-fast);
+}
+.token-trigger:hover {
+  border-color: rgba(230, 238, 250, 0.45);
+  background: rgba(230, 238, 250, 0.06);
+}
+.token-trigger > svg {
+  color: var(--muted);
+  margin-left: -2px;
+}
+
+/* the token picker: a dialog on wide screens, a sheet from the bottom on phones */
+.dialog.picker {
+  width: min(480px, calc(100vw - 32px));
+  max-height: min(680px, calc(100vh - 64px));
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+}
+.dialog.picker h2 {
+  margin: 0;
+}
+.dialog.picker p {
+  margin: -8px 0 0;
+}
+.picker-search {
+  width: 100%;
+  padding: 13px 16px;
+  border-radius: 6px;
+  border: 1px solid var(--line-2);
+  background: rgba(0, 0, 0, 0.32);
+  color: var(--text);
+  font: inherit;
+  outline: none;
+  transition: border-color var(--dur-fast);
+}
+.picker-search:focus {
+  border-color: rgba(230, 238, 250, 0.55);
+}
+.picker-search::placeholder {
+  color: var(--faint);
+}
+.picker-list {
+  min-height: 0;
+  margin: 0 -10px;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.picker-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.picker-row.active {
+  background: rgba(230, 238, 250, 0.08);
+}
+.picker-names,
+.picker-figures {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.picker-symbol {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+.picker-meta {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  color: var(--muted);
+}
+.picker-meta .mono {
+  color: var(--faint);
+}
+.picker-figures {
+  justify-items: end;
+  font-size: 12px;
+}
+.picker-tag {
+  padding: 2px 7px;
+  border-radius: 10px;
+  border: 1px solid rgba(230, 238, 250, 0.35);
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.picker-empty {
+  margin: 6px 0;
+}
+@media (max-width: 560px) {
+  .dialog.picker {
+    top: auto;
+    bottom: 0;
+    width: 100vw;
+    max-height: 88vh;
+    padding: 22px 18px;
+    transform: translateX(-50%);
+    border-radius: var(--radius) var(--radius) 0 0;
+    animation: sheet-in var(--dur-base) var(--ease-out);
+  }
+}
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 24px);
+  }
+}
+.glyph-other {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1.5px solid var(--accent);
+  color: var(--accent-hi);
+  font-family: var(--mono);
+  letter-spacing: -0.02em;
+}
+.fresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.details dd.ok {
+  color: var(--signal);
+}
+.details dd.warn,
+.stats dd.warn {
+  color: var(--rose);
+}
+.details dd.route {
+  color: var(--accent-hi);
+}
+.tx-warn {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 181, 71, 0.35);
+  background: rgba(255, 181, 71, 0.07);
+  color: var(--amber);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.tx-warn.small {
+  font-size: 12px;
+}
+.tx-warn .consent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--text);
+  cursor: pointer;
+}
+.tx-warn .consent input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--amber);
+}
+
+.bridge-form {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+.bridge-form input {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line-2);
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--text);
+  font-size: 13px;
+}
+.bridge-form .ghost {
+  justify-self: start;
+}
+.warn-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+.warn-actions .ghost {
+  color: var(--amber);
+  border-color: rgba(255, 181, 71, 0.45);
+  text-decoration: none;
+}
+
+/* the party chip copies the full party id */
+button.wallet-party {
+  cursor: copy;
+  transition: border-color var(--dur-fast), background var(--dur-fast);
+}
+button.wallet-party:hover {
+  border-color: rgba(230, 238, 250, 0.45);
+  background: rgba(230, 238, 250, 0.06);
+}
+
+/* ---------- markets and how it works ---------- */
+.market-list,
+.route,
+.facts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.market-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.market-list li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.market-pair {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.market-pair > span:last-child,
+.market-num {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.market-num {
+  align-items: flex-end;
+  text-align: right;
+  flex-shrink: 0;
+}
+.market-icons {
+  display: flex;
+  flex-shrink: 0;
+}
+.market-icons > * + * {
+  margin-left: -8px;
+}
+.route {
+  gap: 14px;
+}
+.route li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 14px;
+  border-left: 1px solid var(--line-2);
+}
+.narrative .route {
+  max-width: 520px;
+}
+.facts {
+  gap: 12px;
+}
+.facts li {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: 10px;
+  line-height: 1.5;
+}
+.fact-yes {
+  color: var(--signal);
+}
+.fact-no {
+  color: var(--usd);
+}
+.page-how .rail p:last-child,
+.page-markets .rail p:last-child {
+  margin-bottom: 0;
+}
