@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AUTO_LOCK_CHOICES, type WalletState } from '../../shared/protocol.ts'
 import { call } from '../bridge.ts'
-import { Bar, Passphrase, Shell, Spinner } from '../parts.tsx'
+import { Bar, CopyPhrase, Passphrase, Shell, Spinner } from '../parts.tsx'
 
 const VERSION = typeof chrome !== 'undefined' && chrome.runtime?.getManifest ? chrome.runtime.getManifest().version : 'dev'
 
@@ -79,14 +79,17 @@ export default function Settings({ state, setState, onBack }: { state: WalletSta
         {panel === 'reveal' && (
           <div style={{ display: 'grid', gap: 10 }}>
             {phrase ? (
-              <div className="words">
-                {phrase.split(' ').map((w, i) => (
-                  <span key={i}>
-                    <b>{i + 1}</b>
-                    {w}
-                  </span>
-                ))}
-              </div>
+              <>
+                <div className="words">
+                  {phrase.split(' ').map((w, i) => (
+                    <span key={i}>
+                      <b>{i + 1}</b>
+                      {w}
+                    </span>
+                  ))}
+                </div>
+                <CopyPhrase phrase={phrase} />
+              </>
             ) : (
               <>
                 <Passphrase value={pass} onChange={setPass} autoFocus />

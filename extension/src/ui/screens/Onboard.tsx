@@ -3,7 +3,7 @@ import { isValidMnemonic, newMnemonic, normalizeMnemonic } from '../../shared/ke
 import type { WalletState } from '../../shared/protocol.ts'
 import { passphraseStrength } from '../../shared/vault.ts'
 import { call } from '../bridge.ts'
-import { Logo, Passphrase, Shell, Spinner, Steps } from '../parts.tsx'
+import { CopyPhrase, Logo, Passphrase, Shell, Spinner, Steps } from '../parts.tsx'
 
 export function Welcome({ onCreate, onImport }: { onCreate: () => void; onImport: () => void }) {
   return (
@@ -128,6 +128,7 @@ export function Create({ onDone, onBack }: { onDone: (s: WalletState) => void; o
               </div>
             )}
           </div>
+          {revealed && <CopyPhrase phrase={mnemonic} />}
           <p className="small muted">Make sure nobody is looking at your screen.</p>
         </>
       ),

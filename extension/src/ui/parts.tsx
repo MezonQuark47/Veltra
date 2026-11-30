@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { NETWORKS, networkById } from '../shared/networks.ts'
 import { passphraseStrength } from '../shared/vault.ts'
 
@@ -114,6 +114,48 @@ export function Copy({ text, label = 'copy' }: { text: string; label?: string })
     >
       {done ? 'copied ✓' : label}
     </button>
+  )
+}
+
+// Copies the recovery phrase and wipes the clipboard again after a minute
+// (while this window is open), so it does not linger there.
+const PHRASE_CLIPBOARD_MS = 60_000
+
+export function CopyPhrase({ phrase }: { phrase: string }) {
+  const [left, setLeft] = useState(0)
+  // only ever clear what the wallet put there, never the user's own clipboard
+  const copied = useRef(false)
+  const clear = () => {
+    if (!copied.current) return
+    copied.current = false
+    void navigator.clipboard.writeText('').catch(() => {})
+  }
+  useEffect(() => {
+    if (!left) return
+    const t = setTimeout(() => {
+      if (left <= 1) clear()
+      setLeft(left - 1)
+    }, 1000)
+    return () => clearTimeout(t)
+  }, [left])
+  // leaving the screen early clears it too
+  useEffect(() => clear, [])
+  return (
+    <div style={{ display: 'grid', gap: 6 }}>
+      <button
+        type="button"
+        className="btn ghost full"
+        onClick={() =>
+          void navigator.clipboard.writeText(phrase).then(() => {
+            copied.current = true
+            setLeft(PHRASE_CLIPBOARD_MS / 1000)
+          })
+        }
+      >
+        {left ? `Copied · clipboard clears in ${left} s` : 'Copy recovery phrase'}
+      </button>
+      <span className="mono muted">Paste it only into a safe place you control. Other apps on this computer can read the clipboard.</span>
+    </div>
   )
 }
 

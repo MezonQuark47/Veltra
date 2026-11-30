@@ -49,8 +49,9 @@ Any site that uses the Canton dApp SDK finds the wallet through the SDK's discov
 | Unlocked key | `chrome.storage.session`: memory only, readable by the worker and extension pages, never by content scripts. Cleared on lock, on auto-lock (5 to 60 minutes) and when the browser closes |
 | Wrong passphrases | After 5, each try waits longer (2 s up to 5 minutes), across restarts |
 
-The phrase is never shown with a copy button and is blurred until the user reveals it. Creating a
-wallet requires typing back three random words of it.
+The phrase is blurred until the user reveals it. It can be copied, with a warning, and the wallet
+overwrites the clipboard 60 seconds later (or when the screen closes). Creating a wallet requires
+typing back three random words of it.
 
 ## Becoming a party
 
