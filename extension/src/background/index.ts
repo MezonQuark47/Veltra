@@ -41,6 +41,7 @@ import { VerificationError, verifyOnboarding, verifyPrepared, type TxSummary } f
 
 const VERSION = chrome.runtime.getManifest().version
 const AUTO_LOCK_ALARM = 'veltra-auto-lock'
+const CLIPBOARD_ALARM = 'veltra-clear-clipboard'
 
 // ------------------------------------------------------------ storage
 
@@ -80,7 +81,23 @@ async function armAutoLock() {
 
 chrome.alarms.onAlarm.addListener((a) => {
   if (a.name === AUTO_LOCK_ALARM) void lock()
+  if (a.name === CLIPBOARD_ALARM) void clearClipboard()
 })
+
+// A copied recovery phrase is overwritten a minute later, through an offscreen
+// document (the worker has no clipboard). Runs even if the popup has closed.
+async function clearClipboard() {
+  try {
+    const url = chrome.runtime.getURL('offscreen.html')
+    const open = await chrome.runtime.getContexts?.({ contextTypes: ['OFFSCREEN_DOCUMENT' as chrome.runtime.ContextType], documentUrls: [url] })
+    if (!open?.length) await chrome.offscreen.createDocument({ url, reasons: ['CLIPBOARD' as chrome.offscreen.Reason], justification: 'Clear the copied recovery phrase from the clipboard' })
+    await chrome.runtime.sendMessage({ target: 'offscreen', op: 'clear-clipboard' })
+  } catch {
+    /* nothing to clear, or the browser refused: the user was warned */
+  } finally {
+    await chrome.offscreen.closeDocument().catch(() => {})
+  }
+}
 
 // ------------------------------------------------------------ unlocking
 
@@ -528,6 +545,9 @@ async function handleUi(req: UiRequest): Promise<unknown> {
       await broadcastStatus()
       return walletState()
     }
+    case 'clipboard:clearLater':
+      await chrome.alarms.create(CLIPBOARD_ALARM, { delayInMinutes: 1 })
+      return true
     case 'approval:get': {
       const p = pending.get(req.id)
       if (!p) throw new Error('This request is no longer waiting')

@@ -107,6 +107,7 @@ export type UiRequest =
   | { op: 'revoke'; origin: string }
   | { op: 'reveal'; passphrase: string }
   | { op: 'reset'; passphrase: string }
+  | { op: 'clipboard:clearLater' }
   | { op: 'approval:get'; id: string }
   | { op: 'approval:decide'; id: string; approve: boolean }
 

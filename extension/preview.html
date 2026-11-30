@@ -30,7 +30,7 @@
       for (const [name, src, cls] of screens) {
         if (only && !name.toLowerCase().includes(only)) continue
         const f = document.createElement('figure')
-        f.innerHTML = `<figcaption>${name}</figcaption><iframe class="${cls ?? ''}" src="/${src}"></iframe>`
+        f.innerHTML = `<figcaption>${name}</figcaption><iframe class="${cls ?? ''}" src="/${src}" allow="clipboard-write"></iframe>`
         document.getElementById('m').append(f)
       }
     </script>

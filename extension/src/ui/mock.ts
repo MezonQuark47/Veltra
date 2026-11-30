@@ -104,6 +104,7 @@ export async function mock(req: UiRequest): Promise<unknown> {
     case 'approval:get':
       return approvals[req.id] ?? Promise.reject(new Error('This request is no longer waiting'))
     case 'approval:decide':
+    case 'clipboard:clearLater':
       return true
   }
 }

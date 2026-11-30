@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { NETWORKS, networkById } from '../shared/networks.ts'
+import { call } from './bridge.ts'
 import { passphraseStrength } from '../shared/vault.ts'
 
 export function Logo({ className }: { className?: string }) {
@@ -117,43 +118,35 @@ export function Copy({ text, label = 'copy' }: { text: string; label?: string })
   )
 }
 
-// Copies the recovery phrase and wipes the clipboard again after a minute
-// (while this window is open), so it does not linger there.
-const PHRASE_CLIPBOARD_MS = 60_000
+// Copies the recovery phrase. The service worker wipes the clipboard a minute
+// later, so it does not linger there; that works even after the popup has
+// closed, which it does as soon as the user clicks somewhere else to paste.
+const PHRASE_CLIPBOARD_S = 60
 
 export function CopyPhrase({ phrase }: { phrase: string }) {
   const [left, setLeft] = useState(0)
-  // only ever clear what the wallet put there, never the user's own clipboard
-  const copied = useRef(false)
-  const clear = () => {
-    if (!copied.current) return
-    copied.current = false
-    void navigator.clipboard.writeText('').catch(() => {})
-  }
+  const [failed, setFailed] = useState(false)
   useEffect(() => {
     if (!left) return
-    const t = setTimeout(() => {
-      if (left <= 1) clear()
-      setLeft(left - 1)
-    }, 1000)
+    const t = setTimeout(() => setLeft(left - 1), 1000)
     return () => clearTimeout(t)
   }, [left])
-  // leaving the screen early clears it too
-  useEffect(() => clear, [])
+  const copy = async () => {
+    setFailed(false)
+    try {
+      await navigator.clipboard.writeText(phrase)
+      setLeft(PHRASE_CLIPBOARD_S)
+      await call({ op: 'clipboard:clearLater' }).catch(() => {})
+    } catch {
+      setFailed(true)
+    }
+  }
   return (
     <div style={{ display: 'grid', gap: 6 }}>
-      <button
-        type="button"
-        className="btn ghost full"
-        onClick={() =>
-          void navigator.clipboard.writeText(phrase).then(() => {
-            copied.current = true
-            setLeft(PHRASE_CLIPBOARD_MS / 1000)
-          })
-        }
-      >
+      <button type="button" className="btn ghost full" onClick={() => void copy()}>
         {left ? `Copied · clipboard clears in ${left} s` : 'Copy recovery phrase'}
       </button>
+      {failed && <span className="error">Could not copy. Write the words down instead.</span>}
       <span className="mono muted">Paste it only into a safe place you control. Other apps on this computer can read the clipboard.</span>
     </div>
   )

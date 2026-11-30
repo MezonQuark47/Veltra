@@ -28,7 +28,7 @@ await build({
     modulePreload: false,
     target: 'chrome116',
     rollupOptions: {
-      input: { popup: 'popup.html', background: 'src/background/index.ts' },
+      input: { popup: 'popup.html', offscreen: 'offscreen.html', background: 'src/background/index.ts' },
       output: { entryFileNames: (c) => (c.name === 'background' ? 'background.js' : 'assets/[name]-[hash].js'), chunkFileNames: 'assets/[name]-[hash].js', assetFileNames: 'assets/[name]-[hash][extname]' },
     },
   },
