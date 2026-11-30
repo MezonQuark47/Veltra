@@ -25,6 +25,16 @@ export default function App() {
   useEffect(() => {
     void refresh()
   }, [refresh, route])
+  // a window left open (the welcome tab, the popup) shows fresh state when it comes back
+  useEffect(() => {
+    const on = () => document.visibilityState === 'visible' && void refresh()
+    window.addEventListener('focus', on)
+    document.addEventListener('visibilitychange', on)
+    return () => {
+      window.removeEventListener('focus', on)
+      document.removeEventListener('visibilitychange', on)
+    }
+  }, [refresh])
 
   if (route.startsWith('/approve/')) return <Approve id={route.slice('/approve/'.length)} state={state} refresh={refresh} />
   if (!state)

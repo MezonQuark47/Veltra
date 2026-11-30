@@ -7,7 +7,10 @@ A non-custodial Canton wallet, shipped as a Chrome extension (Manifest V3). Sour
 > and every check below are implemented and unit-tested. Onboarding and signing are verified end to
 > end against a Splice LocalNet running Canton 3.5 (`npm run e2e`): the wallet's recomputed
 > onboarding multi-hash and transaction hash both match the node's, and the node accepts the
-> signatures. DevNet, TestNet and MainNet wait for the Veltra node gateway. Not audited.
+> signatures. The built extension has also been driven in a real Chromium browser against LocalNet:
+> create, join, connect from a site, a signed transaction, a signed message, a rejection, and the
+> refusals of other parties, admin reads and hidden-character messages. DevNet, TestNet and MainNet
+> wait for the Veltra node gateway. Not audited.
 
 ## Design goals
 
@@ -147,7 +150,8 @@ In Chrome: `chrome://extensions`, turn on Developer mode, **Load unpacked**, pic
 
 ## Next
 
-1. The extension in a real browser against LocalNet: join, connect from the Veltra site, a transfer.
+1. Connect from the Veltra site's own connect dialog and swap on the Veltra Pool (LocalNet); keep
+   the browser test as a script in the repository.
 2. The node gateway: signed-challenge auth, rate limits, relayed calls.
 3. DevNet, then an external security review before any MainNet release.
 4. Balances and transfers inside the extension.

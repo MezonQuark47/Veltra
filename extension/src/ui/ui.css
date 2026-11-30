@@ -43,6 +43,17 @@ body.window {
 #root {
   height: 100%;
 }
+/* in a window (approvals, the welcome tab) the wallet keeps its popup width */
+body.window .shell {
+  max-width: 440px;
+  margin: 0 auto;
+  border-inline: 1px solid var(--line);
+}
+body.window {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(79, 216, 255, 0.06), transparent 50%),
+    var(--ink-0);
+}
 button,
 input,
 textarea,
