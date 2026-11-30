@@ -8,7 +8,8 @@
     "dev:ui": "vite --port 5288",
     "typecheck": "tsc --noEmit",
     "test": "node --test test/*.test.ts",
-    "e2e": "node e2e/localnet.ts"
+    "e2e": "node e2e/localnet.ts",
+    "e2e:browser": "node e2e/browser.ts"
   },
   "dependencies": {
     "@canton-network/core-ledger-proto": "1.18.0",

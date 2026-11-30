@@ -238,7 +238,8 @@ const HIGHLIGHT_KEYS: Array<[RegExp, string]> = [
   [/^(receiver|recipient)$/i, 'To'],
   [/^amount$/i, 'Amount'],
   [/^(instrumentId|instrument)$/i, 'Token'],
-  [/^(requestedAt|executeBefore|expiresAt|deadline)$/i, 'Valid until'],
+  // only fields that are real expiry times; requestedAt is when it was asked, not a deadline
+  [/^(executeBefore|expiresAt|deadline|settleBefore|allocateBefore)$/i, 'Valid until'],
   [/^(memo|reason)$/i, 'Memo'],
 ]
 

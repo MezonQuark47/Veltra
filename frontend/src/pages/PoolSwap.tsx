@@ -98,10 +98,10 @@ export default function PoolSwap() {
         </motion.p>
         <h1 className="display">
           <motion.span className="line" initial={{ y: '110%' }} animate={{ y: 0 }} transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}>
-            Trade in the open.
+            Swap the pool.
           </motion.span>
           <motion.span className="line accent" initial={{ y: '110%' }} animate={{ y: 0 }} transition={{ duration: 0.9, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}>
-            <em>Be seen by no one.</em>
+            <em>Settle in one go.</em>
           </motion.span>
         </h1>
         <motion.div className="price-block" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>

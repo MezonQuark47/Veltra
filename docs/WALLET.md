@@ -7,10 +7,10 @@ A non-custodial Canton wallet, shipped as a Chrome extension (Manifest V3). Sour
 > and every check below are implemented and unit-tested. Onboarding and signing are verified end to
 > end against a Splice LocalNet running Canton 3.5 (`npm run e2e`): the wallet's recomputed
 > onboarding multi-hash and transaction hash both match the node's, and the node accepts the
-> signatures. The built extension has also been driven in a real Chromium browser against LocalNet:
-> create, join, connect from a site, a signed transaction, a signed message, a rejection, and the
-> refusals of other parties, admin reads and hidden-character messages. DevNet, TestNet and MainNet
-> wait for the Veltra node gateway. Not audited.
+> signatures. `npm run e2e:browser` drives the built extension in a real Chromium browser against
+> LocalNet: create, join, the CIP-0103 protocol with its refusals, and on the Veltra site itself:
+> connect from its wallet dialog, accept test funds, add liquidity to the Veltra Pool and swap.
+> DevNet, TestNet and MainNet wait for the Veltra node gateway. Not audited.
 
 ## Design goals
 
@@ -142,6 +142,9 @@ cd extension
 npm install
 npm test          # keys, vault, site policy, onboarding and transaction checks
 npm run e2e       # against a running LocalNet: onboarding, a signed tap of test CC, the balance
+npm run e2e:browser -- --site http://localhost:5173
+                  # the built extension in Edge (or $BROWSER), driven end to end; needs the
+                  # operator and the site in LocalNet mode for --site
 npm run build     # writes extension/dist
 ```
 
@@ -150,8 +153,7 @@ In Chrome: `chrome://extensions`, turn on Developer mode, **Load unpacked**, pic
 
 ## Next
 
-1. Connect from the Veltra site's own connect dialog and swap on the Veltra Pool (LocalNet); keep
-   the browser test as a script in the repository.
+1. Balances and transfers inside the extension itself.
 2. The node gateway: signed-challenge auth, rate limits, relayed calls.
 3. DevNet, then an external security review before any MainNet release.
-4. Balances and transfers inside the extension.
+4. Run the browser test in CI against a LocalNet.
