@@ -1,0 +1,46 @@
+import { useCallback, useEffect, useState } from 'react'
+import type { WalletState } from '../shared/protocol.ts'
+import { call } from './bridge.ts'
+import { Shell, Spinner } from './parts.tsx'
+import Approve from './screens/Approve.tsx'
+import Home from './screens/Home.tsx'
+import { Create, Import, Welcome } from './screens/Onboard.tsx'
+import Settings from './screens/Settings.tsx'
+import Unlock from './screens/Unlock.tsx'
+
+function useRoute(): [string, (r: string) => void] {
+  const [route, setRoute] = useState(() => location.hash.slice(1) || '/')
+  useEffect(() => {
+    const on = () => setRoute(location.hash.slice(1) || '/')
+    window.addEventListener('hashchange', on)
+    return () => window.removeEventListener('hashchange', on)
+  }, [])
+  return [route, (r) => (location.hash = r)]
+}
+
+export default function App() {
+  const [route, go] = useRoute()
+  const [state, setState] = useState<WalletState | null>(null)
+  const refresh = useCallback(() => call<WalletState>({ op: 'state' }).then(setState), [])
+  useEffect(() => {
+    void refresh()
+  }, [refresh, route])
+
+  if (route.startsWith('/approve/')) return <Approve id={route.slice('/approve/'.length)} state={state} refresh={refresh} />
+  if (!state)
+    return (
+      <Shell>
+        <div className="center">
+          <Spinner />
+        </div>
+      </Shell>
+    )
+  if (!state.hasVault) {
+    if (route === '/create') return <Create onDone={(s) => (setState(s), go('/'))} onBack={() => go('/')} />
+    if (route === '/import') return <Import onDone={(s) => (setState(s), go('/'))} onBack={() => go('/')} />
+    return <Welcome onCreate={() => go('/create')} onImport={() => go('/import')} />
+  }
+  if (!state.unlocked) return <Unlock state={state} onUnlocked={setState} />
+  if (route === '/settings') return <Settings state={state} setState={setState} onBack={() => go('/')} />
+  return <Home state={state} setState={setState} onSettings={() => go('/settings')} />
+}

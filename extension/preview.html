@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- Development only (npm run dev:ui): every screen side by side, at the popup's real size, against the mock. Not part of the extension build. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Veltra Wallet · screens</title>
+    <style>
+      body { margin: 0; padding: 24px; background: #1b1f27; font: 12px monospace; color: #aab; }
+      main { display: flex; flex-wrap: wrap; gap: 20px; }
+      figure { margin: 0; display: grid; gap: 6px; }
+      iframe { width: 360px; height: 600px; border: 0; background: #05070c; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+      iframe.win { width: 380px; height: 660px; }
+    </style>
+  </head>
+  <body>
+    <main id="m"></main>
+    <script type="module">
+      const screens = [
+        ['Welcome', 'popup.html?state=new#/'],
+        ['Create', 'popup.html?state=new#/create'],
+        ['Unlock', 'popup.html?state=locked#/'],
+        ['Home', 'popup.html?state=joined#/'],
+        ['Join', 'popup.html?state=unjoined#/'],
+        ['Settings', 'popup.html?state=joined#/settings'],
+        ['Approve connect', 'popup.html?state=joined#/approve/demo-connect', 'win'],
+        ['Approve transaction', 'popup.html?state=joined#/approve/demo-tx', 'win'],
+        ['Approve message', 'popup.html?state=locked#/approve/demo-msg', 'win'],
+      ]
+      const only = new URLSearchParams(location.search).get('only')
+      for (const [name, src, cls] of screens) {
+        if (only && !name.toLowerCase().includes(only)) continue
+        const f = document.createElement('figure')
+        f.innerHTML = `<figcaption>${name}</figcaption><iframe class="${cls ?? ''}" src="/${src}"></iframe>`
+        document.getElementById('m').append(f)
+      }
+    </script>
+  </body>
+</html>
