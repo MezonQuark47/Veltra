@@ -1,0 +1,3 @@
+packages:
+  - ./veltra
+  - ./veltra-test
