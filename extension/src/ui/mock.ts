@@ -2,7 +2,8 @@
 // designed in a normal tab (npm run dev:ui). Never part of the extension
 // build. Add ?state=locked|new|joined to the URL to start somewhere else.
 
-import type { ApprovalView, UiRequest, WalletState } from '../shared/protocol.ts'
+import type { ApprovalView, TransferDraft, UiRequest, WalletState } from '../shared/protocol.ts'
+import type { Portfolio } from '../shared/tokens.ts'
 import type { TxSummary } from '../shared/verify.ts'
 
 const PARTY = 'veltra-1a2b3c4d::12209f3a6c1d4e8b7a5f2c9d0e1b3a4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e'
@@ -64,6 +65,21 @@ const approvals: Record<string, ApprovalView> = {
   'demo-msg': { id: 'demo-msg', kind: 'message', origin: 'http://localhost:5173', networkId: 'canton:localnet', partyId: PARTY, data: { message: 'Sign in to Veltra\nNonce: 8f2c1e' }, createdAt: Date.now() },
 }
 
+const DSO = 'DSO::1220f22a8b8f2d81aa00bb11cc22dd33ee44ff5566778899aabbccddeeff0011'
+const BOB = 'bob-studio::1220c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8091a2b'
+const portfolio: Portfolio = {
+  networkId: 'canton:localnet',
+  party: PARTY,
+  readAt: Date.now(),
+  assets: [
+    { instrument: { admin: DSO, id: 'Amulet' }, label: 'CC', amount: '1284.5', locked: '120', holdings: 4, sendable: true },
+    { instrument: { admin: 'token-admin::1220ab', id: 'USDx' }, label: 'USDx', amount: '310', locked: '0', holdings: 1, sendable: true },
+    { instrument: { admin: 'other-issuer::1220cd', id: 'GOLDT' }, label: 'GOLDT', amount: '2.25', locked: '0', holdings: 1, sendable: false },
+  ],
+  incoming: [{ cid: 'in-1', instrument: { admin: DSO, id: 'Amulet' }, label: 'CC', amount: '50', sender: BOB, receiver: PARTY, executeBefore: new Date(Date.now() + 5 * 86_400_000).toISOString(), memo: 'invoice 0042' }],
+  outgoing: [{ cid: 'out-1', instrument: { admin: DSO, id: 'Amulet' }, label: 'CC', amount: '120', sender: PARTY, receiver: BOB, executeBefore: new Date(Date.now() + 6 * 86_400_000).toISOString() }],
+}
+
 const delay = (ms = 250) => new Promise((r) => setTimeout(r, ms))
 
 export async function mock(req: UiRequest): Promise<unknown> {
@@ -105,6 +121,29 @@ export async function mock(req: UiRequest): Promise<unknown> {
       return approvals[req.id] ?? Promise.reject(new Error('This request is no longer waiting'))
     case 'approval:decide':
     case 'clipboard:clearLater':
+    case 'transfer:discard':
       return true
+    case 'portfolio':
+      await delay(400)
+      return portfolio
+    case 'transfer:prepare': {
+      await delay(700)
+      const r = req.intent
+      if (r.kind === 'send' && !/::1220[0-9a-f]{64}$/.test(r.receiver.trim())) throw new Error('That is not a Canton party id (name::1220…)')
+      const pend = r.kind === 'send' ? undefined : [...portfolio.incoming, ...portfolio.outgoing].find((t) => t.cid === r.instructionId)
+      const draft: TransferDraft = {
+        id: crypto.randomUUID(),
+        request: r,
+        label: r.kind === 'send' ? 'CC' : (pend?.label ?? 'CC'),
+        amount: r.kind === 'send' ? r.amount : (pend?.amount ?? '0'),
+        counterparty: r.kind === 'send' ? r.receiver.trim() : r.kind === 'withdraw' ? (pend?.receiver ?? null) : (pend?.sender ?? null),
+        summary: tx,
+        expiresAt: Date.now() + 180_000,
+      }
+      return draft
+    }
+    case 'transfer:confirm':
+      await delay(1200)
+      return { updateId: '1220f00dcafe5e1f0a7b9c3d2e1f00112233445566778899' }
   }
 }

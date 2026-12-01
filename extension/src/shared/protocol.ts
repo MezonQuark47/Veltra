@@ -110,6 +110,27 @@ export type UiRequest =
   | { op: 'clipboard:clearLater' }
   | { op: 'approval:get'; id: string }
   | { op: 'approval:decide'; id: string; approve: boolean }
+  | { op: 'portfolio' }
+  | { op: 'transfer:prepare'; intent: TransferRequest }
+  | { op: 'transfer:confirm'; id: string }
+  | { op: 'transfer:discard'; id: string }
+
+/** What the UI asks for; the worker checks every field before using it. */
+export type TransferRequest =
+  | { kind: 'send'; instrument: { admin: string; id: string }; receiver: string; amount: string; memo: string }
+  | { kind: 'accept' | 'reject' | 'withdraw'; instructionId: string }
+
+/** A transfer the node has prepared and the wallet has checked, waiting for the user's yes. */
+export interface TransferDraft {
+  id: string
+  request: TransferRequest
+  label: string
+  /** for answers: the transfer being answered */
+  amount: string
+  counterparty: string | null
+  summary: import('./verify.ts').TxSummary
+  expiresAt: number
+}
 
 export type UiResponse<T = unknown> = { ok: true; value: T } | { ok: false; error: string }
 

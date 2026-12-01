@@ -42,7 +42,7 @@ function NodeView({ n, me, depth = 0 }: { n: TxNodeView; me?: string; depth?: nu
   )
 }
 
-function Transaction({ s, me }: { s: TxSummary; me?: string }) {
+export function Transaction({ s, me }: { s: TxSummary; me?: string }) {
   const [raw, setRaw] = useState(false)
   const others = s.parties.filter((p) => p !== me)
   return (

@@ -16,7 +16,7 @@
 
 import { fromBase64, toBase64, wipe } from '../shared/bytes.ts'
 import { deriveSecretKey, fingerprintOf, isValidMnemonic, normalizeMnemonic, publicKeyOf, sign, spkiOf } from '../shared/keys.ts'
-import { Ledger, LedgerError, type Signature } from '../shared/ledger.ts'
+import { Ledger, LedgerError, type PrepareResult, type Signature } from '../shared/ledger.ts'
 import { DEFAULT_NETWORK, NETWORKS, networkById, type Network } from '../shared/networks.ts'
 import { allowedOrigin, checkLedgerApi, checkMessage, checkPrepare, messagePayload } from '../shared/policy.ts'
 import {
@@ -31,11 +31,34 @@ import {
   type ApprovalView,
   type PageRpc,
   type SitePermission,
+  type TransferDraft,
+  type TransferRequest,
   type UiRequest,
   type UiResponse,
   type WalletState,
   type WorkerToPage,
 } from '../shared/protocol.ts'
+import {
+  CHOICE_OF,
+  HOLDING_V2,
+  Registries,
+  TRANSFER_FACTORY_V2,
+  TRANSFER_INSTRUCTION_V2,
+  checkAmount,
+  checkIntent,
+  checkMemo,
+  checkReceiver,
+  inputsFor,
+  instrumentLabel,
+  portfolioOf,
+  showUnits,
+  toUnits,
+  transferArguments,
+  type HoldingView,
+  type InstructionView,
+  type Portfolio,
+  type TransferIntent,
+} from '../shared/tokens.ts'
 import { open as openVault, passphraseStrength, seal, WrongPassphrase, type SealedVault } from '../shared/vault.ts'
 import { VerificationError, verifyOnboarding, verifyPrepared, type TxSummary } from '../shared/verify.ts'
 
@@ -69,6 +92,7 @@ async function secretKey(): Promise<Uint8Array | undefined> {
 }
 
 async function lock() {
+  drafts.clear()
   await chrome.storage.session.remove('sk')
   await chrome.alarms.clear(AUTO_LOCK_ALARM)
   await broadcastStatus()
@@ -476,6 +500,126 @@ chrome.runtime.onConnect.addListener((port) => {
   })
 })
 
+// ------------------------------------------------------------ balances and transfers (the wallet's own)
+
+// A prepared transfer lives here, in the worker's memory only, until the user
+// confirms it in the popup or it expires. The popup only ever sees its id and
+// the summary the wallet decoded itself.
+interface Draft {
+  view: TransferDraft
+  networkId: string
+  party: string
+  prepared: PrepareResult
+  hash: Uint8Array
+}
+
+const DRAFT_TTL_MS = 3 * 60_000
+const drafts = new Map<string, Draft>()
+
+function sweepDrafts() {
+  for (const [id, d] of drafts) if (d.view.expiresAt < Date.now()) drafts.delete(id)
+}
+
+async function ownAccount(): Promise<{ net: Network; account: Account }> {
+  const net = await activeNetwork()
+  const account = await accountOn(net.id)
+  if (!account) throw new Error(`No party on ${net.label} yet`)
+  return { net, account }
+}
+
+async function readTokens(net: Network, party: string) {
+  const ledger = new Ledger(net)
+  const [holdings, instructions] = await Promise.all([
+    ledger.activeInterface<HoldingView>(party, HOLDING_V2),
+    ledger.activeInterface<InstructionView>(party, TRANSFER_INSTRUCTION_V2),
+  ])
+  return { ledger, holdings, instructions }
+}
+
+async function portfolio(): Promise<Portfolio> {
+  const { net, account } = await ownAccount()
+  const registries = new Registries(net)
+  const [{ holdings, instructions }, dso] = await Promise.all([readTokens(net, account.partyId), registries.dso()])
+  const relay = !!net.registryRelay
+  return portfolioOf(account.partyId, net.id, holdings, instructions, dso, (i) => relay || (!!dso && i.admin === dso))
+}
+
+async function prepareTransfer(req: TransferRequest): Promise<TransferDraft> {
+  sweepDrafts()
+  if (drafts.size >= 8) throw new Error('Too many transfers are waiting; confirm or cancel one first')
+  await requireKey().then(({ sk }) => wipe(sk)) // locked wallets prepare nothing
+  const { net, account } = await ownAccount()
+  const me = account.partyId
+  const registries = new Registries(net)
+  const { ledger, holdings, instructions } = await readTokens(net, me)
+  const dso = await registries.dso()
+
+  let intent: TransferIntent
+  let label: string
+  let amount: string
+  let counterparty: string | null
+  let command: unknown
+  let disclosed: unknown[]
+
+  if (req?.kind === 'send') {
+    const instrument = req.instrument
+    if (!instrument || typeof instrument.admin !== 'string' || typeof instrument.id !== 'string') throw new Error('Pick a token')
+    const inputs = inputsFor(me, holdings, instrument)
+    if (!inputs.cids.length) throw new Error('You hold none of that token')
+    if (inputs.cids.length > 100) throw new Error('Too many holdings to send in one go; merge them first')
+    intent = { kind: 'send', instrument, receiver: checkReceiver(String(req.receiver ?? ''), me), amount: checkAmount(String(req.amount ?? ''), inputs.total), memo: checkMemo(String(req.memo ?? '')) }
+    const args = transferArguments(me, intent, inputs.cids)
+    const factory = await registries.transferFactory(instrument.admin, args)
+    command = { ExerciseCommand: { templateId: TRANSFER_FACTORY_V2, contractId: factory.factoryId, choice: 'TransferFactory_Transfer', choiceArgument: { ...args, extraArgs: factory.extraArgs } } }
+    disclosed = factory.disclosed
+    label = instrumentLabel(instrument, dso)
+    amount = showUnits(toUnits(intent.amount))
+    counterparty = intent.receiver
+  } else if (req && (req.kind === 'accept' || req.kind === 'reject' || req.kind === 'withdraw')) {
+    const row = instructions.find((i) => i.contractId === req.instructionId)
+    if (!row) throw new Error('That transfer is no longer pending')
+    const t = row.view.transfer
+    const incoming = t.receiver.owner === me && t.sender.owner !== me
+    const outgoing = t.sender.owner === me && t.receiver.owner !== me
+    if (req.kind === 'withdraw' ? !outgoing : !incoming) throw new Error('That is not a transfer you can answer that way')
+    intent = { kind: req.kind, instructionId: row.contractId }
+    const ctx = await registries.transferChoice(t.instrumentId.admin, row.contractId, req.kind)
+    command = { ExerciseCommand: { templateId: TRANSFER_INSTRUCTION_V2, contractId: row.contractId, choice: CHOICE_OF[req.kind], choiceArgument: { actors: [me], extraArgs: ctx.extraArgs } } }
+    disclosed = ctx.disclosed
+    label = instrumentLabel(t.instrumentId, dso)
+    amount = showUnits(toUnits(t.amount))
+    counterparty = incoming ? t.sender.owner : t.receiver.owner
+  } else {
+    throw new Error('Unknown transfer request')
+  }
+
+  const commandId = `veltra-wallet-${intent.kind}-${crypto.randomUUID()}`
+  const prepared = await ledger.prepare({ commandId, commands: [command], actAs: [me], readAs: [me], disclosedContracts: disclosed })
+  const { hash, summary } = await verifyPrepared(prepared, { party: me, commandId })
+  checkIntent(summary, intent, me)
+  const view: TransferDraft = { id: crypto.randomUUID(), request: intent, label, amount, counterparty, summary, expiresAt: Date.now() + DRAFT_TTL_MS }
+  drafts.set(view.id, { view, networkId: net.id, party: me, prepared, hash })
+  return view
+}
+
+async function confirmTransfer(id: string): Promise<{ updateId: string }> {
+  sweepDrafts()
+  const d = drafts.get(id)
+  if (!d) throw new Error('This transfer expired; prepare it again')
+  drafts.delete(id) // one try only
+  const { net, account } = await ownAccount()
+  if (net.id !== d.networkId || account.partyId !== d.party) throw new Error('The network changed; prepare the transfer again')
+  const { sk, fingerprint } = await requireKey()
+  let signature: Signature
+  try {
+    signature = signatureOver(d.hash, sk, fingerprint)
+  } finally {
+    wipe(sk)
+  }
+  const r = await new Ledger(net).executeAndWait(d.prepared.preparedTransaction, d.party, signature, d.prepared.hashingSchemeVersion)
+  return { updateId: r.updateId }
+}
+
 // ------------------------------------------------------------ extension pages
 
 function isExtensionPage(sender: chrome.runtime.MessageSender | undefined): boolean {
@@ -539,6 +683,7 @@ async function handleUi(req: UiRequest): Promise<unknown> {
       const { vault } = await local('vault')
       if (vault) await openVault(vault, req.passphrase) // proves the user knows it
       for (const id of [...pending.keys()]) settle(id, false)
+      drafts.clear()
       await chrome.storage.session.clear()
       await chrome.storage.local.clear()
       await chrome.alarms.clear(AUTO_LOCK_ALARM)
@@ -560,6 +705,15 @@ async function handleUi(req: UiRequest): Promise<unknown> {
       settle(req.id, req.approve)
       return true
     }
+    case 'portfolio':
+      return portfolio()
+    case 'transfer:prepare':
+      return prepareTransfer(req.intent)
+    case 'transfer:confirm':
+      return confirmTransfer(String(req.id))
+    case 'transfer:discard':
+      drafts.delete(String(req.id))
+      return true
   }
 }
 

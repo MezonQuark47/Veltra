@@ -563,3 +563,75 @@ pre.raw {
   height: 52px;
   filter: drop-shadow(0 10px 30px rgba(200, 244, 50, 0.25));
 }
+
+/* balances and transfers */
+.figure {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font: 800 34px/1 var(--sans);
+  font-stretch: 125%;
+  letter-spacing: -0.03em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  word-break: break-all;
+}
+.figure small {
+  font: 400 12px var(--mono);
+  letter-spacing: 0.1em;
+  color: var(--volt);
+}
+.figure .spinner {
+  align-self: center;
+}
+.amount-card .figure {
+  font-size: 30px;
+}
+.mini {
+  padding: 6px 12px;
+  border: 0;
+  cursor: pointer;
+  font: 700 11px var(--sans);
+  font-stretch: 112%;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-0);
+  background: var(--volt);
+  clip-path: var(--lean);
+}
+.mini:hover {
+  background: var(--volt-hi);
+}
+.list > div.pending {
+  align-items: flex-start;
+}
+.list > div.pending .v {
+  font-size: 13px;
+}
+select.input {
+  appearance: none;
+  cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 16px) 50%, calc(100% - 11px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 30px;
+}
+.done-mark {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  font: 800 26px var(--sans);
+  color: var(--ink-0);
+  background: var(--volt);
+  clip-path: var(--cut);
+  box-shadow: 0 10px 40px rgba(200, 244, 50, 0.3);
+}
+textarea.input.short {
+  min-height: 0;
+}
+.list .link,
+.list .mini {
+  white-space: nowrap;
+}

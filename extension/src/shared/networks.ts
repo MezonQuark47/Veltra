@@ -17,6 +17,10 @@ export interface Network {
   ledgerUrl: string
   enabled: boolean
   note?: string
+  /** Scan: Canton Coin's token registry */
+  scanUrl?: string
+  /** a relay for other tokens' registries: <relay>/<admin>/transfer-factory, .../transfers/<id>/<action> */
+  registryRelay?: string
   /** localnet only */
   ledgerUser?: string
   hmacSecret?: string
@@ -31,6 +35,9 @@ export const NETWORKS: readonly Network[] = [
     ledgerUrl: 'http://localhost:2975',
     enabled: true,
     note: 'Your own Splice LocalNet, for testing',
+    scanUrl: 'http://scan.localhost:4000',
+    // the Veltra operator serves the test tokens' registry on LocalNet
+    registryRelay: 'http://localhost:7600/api/registry',
     ledgerUser: 'ledger-api-user',
     hmacSecret: 'unsafe',
     audience: 'https://canton.network.global',

@@ -3,7 +3,8 @@ import type { WalletState } from '../shared/protocol.ts'
 import { call } from './bridge.ts'
 import { Shell, Spinner } from './parts.tsx'
 import Approve from './screens/Approve.tsx'
-import Home from './screens/Home.tsx'
+import Home, { Receive } from './screens/Home.tsx'
+import Send, { Answer } from './screens/Send.tsx'
 import { Create, Import, Welcome } from './screens/Onboard.tsx'
 import Settings from './screens/Settings.tsx'
 import Unlock from './screens/Unlock.tsx'
@@ -52,5 +53,20 @@ export default function App() {
   }
   if (!state.unlocked) return <Unlock state={state} onUnlocked={setState} />
   if (route === '/settings') return <Settings state={state} setState={setState} onBack={() => go('/')} />
-  return <Home state={state} setState={setState} onSettings={() => go('/settings')} />
+  if (state.account) {
+    if (route === '/receive') return <Receive state={state} onClose={() => go('/')} />
+    if (route === '/send' || route.startsWith('/send/')) return <Send state={state} token={route.startsWith('/send/') ? decodeURIComponent(route.slice(6)) : undefined} onClose={() => go('/')} />
+    const answer = /^\/answer\/(accept|reject|withdraw)\/(.+)$/.exec(route)
+    if (answer) return <Answer key={route} state={state} request={{ kind: answer[1] as 'accept' | 'reject' | 'withdraw', instructionId: decodeURIComponent(answer[2]) }} onClose={() => go('/')} />
+  }
+  return (
+    <Home
+      state={state}
+      setState={setState}
+      onSettings={() => go('/settings')}
+      onSend={(token) => go(token ? `/send/${encodeURIComponent(token)}` : '/send')}
+      onReceive={() => go('/receive')}
+      onAnswer={(kind, id) => go(`/answer/${kind}/${encodeURIComponent(id)}`)}
+    />
+  )
 }

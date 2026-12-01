@@ -130,6 +130,8 @@ export function allowedOrigin(origin: string | undefined): origin is string {
 // read differently on screen from what is signed.
 const HIDDEN_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u00AD\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/
 
+export const hasHiddenChars = (s: string) => HIDDEN_CHARS.test(s)
+
 /** Checks `signMessage` parameters and returns the message. */
 export function checkMessage(params: unknown): string {
   const message = (params as { message?: unknown } | undefined)?.message

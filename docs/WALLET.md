@@ -113,6 +113,25 @@ Only https sites, or http on `localhost`, can connect. Only one request per site
 approval at a time, and at most four in all. An unanswered request is refused after ten minutes, and
 closing the window refuses it.
 
+## Balances and transfers
+
+The home screen shows the party's token-standard (V2) holdings, summed per token with locked
+amounts apart, and the transfers waiting on either side. From there the user can send a token,
+accept or decline a transfer offered to them, and take back one they sent that the receiver has not
+taken yet.
+
+Each of these is a choice on a registry's contract. Canton Coin's registry is Scan; other tokens go
+through the network's registry relay, if it has one (on LocalNet, the Veltra operator). A token
+without a reachable registry is shown but cannot be sent. Registries are not trusted:
+
+1. The worker checks the input: a full party id that is not the sender, an amount of at most ten
+   decimals and at most what is spendable, a memo without invisible characters.
+2. The node prepares the transaction; the wallet decodes it and recomputes its hash, as for a site's.
+3. The wallet then requires that it is the transfer the user typed: one root, the expected choice,
+   the receiver, the sender and the exact amount in its argument. Only then is it shown.
+4. The prepared transaction stays in the worker for three minutes; the popup only gets its id and
+   the summary. Confirming signs the wallet's own hash once; locking the wallet drops it.
+
 ## Defences against the usual wallet attacks
 
 | Attack | Defence |
@@ -140,7 +159,7 @@ closing the window refuses it.
 ```powershell
 cd extension
 npm install
-npm test          # keys, vault, site policy, onboarding and transaction checks
+npm test          # keys, vault, site policy, onboarding, transaction and transfer checks
 npm run e2e       # against a running LocalNet: onboarding, a signed tap of test CC, the balance
 npm run e2e:browser -- --site http://localhost:5173
                   # the built extension in Edge (or $BROWSER), driven end to end; needs the
@@ -153,7 +172,6 @@ In Chrome: `chrome://extensions`, turn on Developer mode, **Load unpacked**, pic
 
 ## Next
 
-1. Balances and transfers inside the extension itself.
-2. The node gateway: signed-challenge auth, rate limits, relayed calls.
-3. DevNet, then an external security review before any MainNet release.
-4. Run the browser test in CI against a LocalNet.
+1. The node gateway: signed-challenge auth, rate limits, relayed calls and a registry relay.
+2. DevNet, then an external security review before any MainNet release.
+3. Run the browser test in CI against a LocalNet, with a send and an accept from the popup.

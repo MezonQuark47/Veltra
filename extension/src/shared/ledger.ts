@@ -119,6 +119,24 @@ export class Ledger {
     }
   }
 
+  /** Active contracts of one party through an interface, with their views. */
+  async activeInterface<V>(party: string, interfaceId: string): Promise<Array<{ contractId: string; view: V }>> {
+    const end = await this.call<{ offset: number }>('GET', '/v2/state/ledger-end')
+    const rows = await this.call<Array<{ contractEntry?: { JsActiveContract?: { createdEvent?: { contractId: string; interfaceViews?: Array<{ viewValue?: unknown }> } } } }>>('POST', '/v2/state/active-contracts', {
+      activeAtOffset: end.offset,
+      eventFormat: {
+        verbose: false,
+        filtersByParty: { [party]: { cumulative: [{ identifierFilter: { InterfaceFilter: { value: { interfaceId, includeInterfaceView: true, includeCreatedEventBlob: false } } } }] } },
+      },
+    })
+    if (!Array.isArray(rows)) throw new LedgerError('Unexpected answer from the ledger')
+    return rows.flatMap((r) => {
+      const e = r.contractEntry?.JsActiveContract?.createdEvent
+      const view = e?.interfaceViews?.[0]?.viewValue
+      return e && typeof e.contractId === 'string' && view && typeof view === 'object' ? [{ contractId: e.contractId, view: view as V }] : []
+    })
+  }
+
   async synchronizerId(): Promise<string> {
     const r = await this.call<{ connectedSynchronizers?: Array<{ synchronizerId: string; synchronizerAlias?: string }> }>('GET', '/v2/state/connected-synchronizers')
     const list = r.connectedSynchronizers ?? []
