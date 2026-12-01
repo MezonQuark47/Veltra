@@ -1,0 +1,5 @@
+{
+  "name": "veltra-api",
+  "private": true,
+  "type": "module"
+}
