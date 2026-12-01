@@ -11,6 +11,7 @@ import './polish.css'
 import './wallet.css'
 import './swap-card.css'
 import './landing.css'
+import './app.css'
 import App from './App.tsx'
 
 createRoot(document.getElementById('root')!).render(

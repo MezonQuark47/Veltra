@@ -21,48 +21,46 @@ export default function HowItWorks() {
   const venue = VENUE ?? 'the Veltra pool'
   return (
     <div className="page page-how">
-      <div className="narrative">
-        <SceneStage scene="how" />
-        <p className="eyebrow">How it works</p>
-        <h1 className="display">
-          <motion.span className="line" {...rise(0)}>
-            Your keys,
-          </motion.span>
-          <motion.span className="line accent" {...rise(0.08)}>
-            <em>your call.</em>
-          </motion.span>
-        </h1>
-        <p className="lede">
-          Veltra finds the price at {venue}, checks it, and hands your wallet one transfer to sign. It never holds your tokens, and it can't move anything you
-          didn't approve.
-        </p>
-        <ol className="route">
-          <li>
-            <span className="strong">1. Quote</span>
-            <span className="muted small">Veltra reads {venue}’s pools and works out what you get, after fees.</span>
-          </li>
-          <li>
-            <span className="strong">2. Check</span>
-            <span className="muted small">
-              A price impact above {pct(CONFIRM_IMPACT_BPS)} needs your OK; above {pct(MAX_IMPACT_BPS)} the swap is refused. You also set the least you accept.
-            </span>
-          </li>
-          <li>
-            <span className="strong">3. Sign</span>
-            <span className="muted small">Your wallet shows the exact transfer. Nothing happens until you approve it there.</span>
-          </li>
-          <li>
-            <span className="strong">4. Settle</span>
-            <span className="muted small">
-              {VENUE
-                ? `${VENUE} fills the swap and sends the output to your wallet. Portfolio shows it until it lands.`
-                : 'The pool settles both sides in one Canton transaction: all of it happens, or none of it.'}
-            </span>
-          </li>
-        </ol>
-      </div>
+      <section className="board-head">
+        <div className="board-title">
+          <p className="eyebrow">How it works</p>
+          <h1 className="display">
+            <motion.span className="line" {...rise(0)}>
+              Your keys,
+            </motion.span>
+            <motion.span className="line accent" {...rise(0.08)}>
+              <em>your call.</em>
+            </motion.span>
+          </h1>
+          <p className="lede">
+            Veltra finds the price at {venue}, checks it, and hands your wallet one transfer to sign. It never holds your tokens, and it can't move anything you
+            didn't approve.
+          </p>
+        </div>
+        <SceneStage scene="how" className="board-stage" />
+      </section>
 
-      <div className="rail">
+      <ol className="run" aria-label="A swap, step by step">
+        {[
+          ['Quote', `Veltra reads ${venue}’s pools and works out what you get, after fees.`],
+          ['Check', `A price impact above ${pct(CONFIRM_IMPACT_BPS)} needs your OK; above ${pct(MAX_IMPACT_BPS)} the swap is refused. You also set the least you accept.`],
+          ['Sign', 'Your wallet shows the exact transfer. Nothing happens until you approve it there.'],
+          [
+            'Settle',
+            VENUE
+              ? `${VENUE} fills the swap and sends the output to your wallet. Portfolio shows it until it lands.`
+              : 'The pool settles both sides in one Canton transaction: all of it happens, or none of it.',
+          ],
+        ].map(([title, text], n) => (
+          <motion.li key={title} initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.12 + n * 0.07, ease: [0.16, 1, 0.3, 1] }}>
+            <span className="num">{String(n + 1).padStart(2, '0')}</span>
+            <span className="strong">{title}</span>
+            <span className="muted small">{text}</span>
+          </motion.li>
+        ))}
+      </ol>
+
+      <div className="facts-grid">
         <Panel delay={0.15}>
           <header className="card-head">
             <h3>What Veltra can and can’t do</h3>

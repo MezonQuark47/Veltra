@@ -64,21 +64,40 @@ export default function Portfolio() {
   if (!party) {
     return (
       <div className="page page-holdings">
-        <div className="narrative">
-          <SceneStage scene="holdings" />
-          <p className="eyebrow">Portfolio</p>
-          <h1 className="display">
-            <span className="line">Everything you hold,</span>
-            <span className="line accent">
-              <em>in one place.</em>
-            </span>
-          </h1>
-          <p className="lede">Connect your wallet to see what it holds, valued at live pool prices, along with swaps still on their way and transfers waiting for you.</p>
-        </div>
-        <div className="rail">
-          <Panel delay={0.15}>
+        <section className="board-head">
+          <div className="board-title">
+            <p className="eyebrow">Portfolio</p>
+            <h1 className="display">
+              <span className="line">Everything you hold,</span>
+              <span className="line accent">
+                <em>in one place.</em>
+              </span>
+            </h1>
+            <p className="lede">Connect your wallet to see what it holds, valued at live pool prices, along with swaps still on their way and transfers waiting for you.</p>
+          </div>
+          <SceneStage scene="holdings" className="board-stage" />
+        </section>
+        <div className="connect-band">
+          <Panel delay={0.15} className="connect-card">
             <ConnectFirst what="see your portfolio" />
           </Panel>
+          <ul className="preview-list" aria-label="What you will see">
+            <li>
+              <span className="num">01</span>
+              <span className="strong">Balances</span>
+              <span className="muted small">Every token your party holds, available and locked, valued at live pool prices.</span>
+            </li>
+            <li>
+              <span className="num">02</span>
+              <span className="strong">Swaps on their way</span>
+              <span className="muted small">What you sent and has not filled yet, until the output lands.</span>
+            </li>
+            <li>
+              <span className="num">03</span>
+              <span className="strong">Transfers for you</span>
+              <span className="muted small">Offers waiting for your yes, to accept or decline in your wallet.</span>
+            </li>
+          </ul>
         </div>
       </div>
     )
@@ -86,17 +105,19 @@ export default function Portfolio() {
 
   return (
     <div className="page page-holdings">
-      <div className="narrative">
-        <SceneStage scene="holdings" />
-        <p className="eyebrow">Portfolio · {shortParty(party)}</p>
-        <h1 className="display">
-          <motion.span className="line" initial={{ y: '110%' }} animate={{ y: 0 }} transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}>
-            Everything you hold,
-          </motion.span>
-          <motion.span className="line accent" initial={{ y: '110%' }} animate={{ y: 0 }} transition={{ duration: 0.9, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}>
-            <em>in one place.</em>
-          </motion.span>
-        </h1>
+      <section className="board-head">
+        <div className="board-title">
+          <p className="eyebrow">Portfolio · {shortParty(party)}</p>
+          <h1 className="display">
+            <motion.span className="line" initial={{ y: '110%' }} animate={{ y: 0 }} transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}>
+              Everything you hold,
+            </motion.span>
+            <motion.span className="line accent" initial={{ y: '110%' }} animate={{ y: 0 }} transition={{ duration: 0.9, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}>
+              <em>in one place.</em>
+            </motion.span>
+          </h1>
+        </div>
+        <SceneStage scene="holdings" className="board-stage" />
         <div className="networth">
           <span className="muted small">{VENUE ? `Total value, at ${VENUE} pool prices` : 'Total value, at the pool price'}</span>
           <div>
@@ -104,6 +125,9 @@ export default function Portfolio() {
           </div>
           {ccUsd !== undefined && worth > 0 && <span className="muted small mono">≈ {fmt(worth * ccUsd, 2)} USD at Canton Coin's market price</span>}
         </div>
+      </section>
+
+      {totals.length > 0 && (
         <div className="balances">
           {totals.map((t, n) => (
             <motion.div key={t.key} className="balance-card" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 + n * 0.08 }}>
@@ -117,9 +141,9 @@ export default function Portfolio() {
             </motion.div>
           ))}
         </div>
-      </div>
+      )}
 
-      <div className="rail">
+      <div className="rail holdings-grid">
         <PendingSwapsPanel />
         <IncomingPanel items={mine.incoming} />
         {NETWORK.pool && <EndedPanel items={mine.allocations} />}

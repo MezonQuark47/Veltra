@@ -32,107 +32,134 @@ export default function Markets() {
 
   return (
     <div className="page page-markets">
-      <div className="narrative">
-        <SceneStage scene="markets" />
-        <p className="eyebrow">Markets · {NETWORK.label}</p>
-        <h1 className="display">
-          <motion.span className="line" {...rise(0)}>
-            Every pool,
-          </motion.span>
-          <motion.span className="line accent" {...rise(0.08)}>
-            <em>live.</em>
-          </motion.span>
-        </h1>
-        <p className="lede">
-          {VENUE
-            ? `Swaps on Veltra fill at ${VENUE}. These are its pools right now, refreshed every 15 seconds. Nothing here needs a wallet.`
-            : 'This network runs the Veltra pool; its reserves are on the Liquidity page.'}
-        </p>
-        <dl className="stats">
+      <section className="board-head">
+        <div className="board-title">
+          <p className="eyebrow">Markets · {NETWORK.label}</p>
+          <h1 className="display">
+            <motion.span className="line" {...rise(0)}>
+              Every pool,
+            </motion.span>
+            <motion.span className="line accent" {...rise(0.08)}>
+              <em>live.</em>
+            </motion.span>
+          </h1>
+          <p className="lede">
+            {VENUE
+              ? `Swaps on Veltra fill at ${VENUE}. These are its pools right now, refreshed every 15 seconds. Nothing here needs a wallet.`
+              : 'This network runs the Veltra pool; its reserves are on the Liquidity page.'}
+          </p>
+        </div>
+        <SceneStage scene="markets" className="board-stage" />
+        <dl className="readout">
           <div>
             <dt>Pools</dt>
-            <dd className="mono">{loading ? '…' : pools.length}</dd>
+            <dd>{loading ? '…' : pools.length}</dd>
           </div>
           <div>
             <dt>Liquidity</dt>
-            <dd className="mono">{loading ? '…' : <><Rolling value={depth} digits={0} /> CC</>}</dd>
+            <dd>{loading ? '…' : <><Rolling value={depth} digits={0} /> <small>CC</small></>}</dd>
           </div>
           {ref !== undefined && (
             <div>
               <dt>Canton Coin</dt>
-              <dd className="mono">{fmt(ref, 4)} USD</dd>
+              <dd>
+                {fmt(ref, 4)} <small>USD</small>
+              </dd>
             </div>
           )}
         </dl>
-      </div>
+      </section>
 
-      <div className="rail">
-        <Panel delay={0.15}>
-          <header className="card-head">
-            <h3>Pools</h3>
-            <span className="muted small">deepest first · pick one to swap</span>
-          </header>
-          {loading ? (
-            <SkeletonList rows={4} />
-          ) : pools.length === 0 ? (
-            <p className="muted">{VENUE ? `${VENUE} lists no pools on ${NETWORK.label} right now.` : 'No venue pools on this network.'}</p>
-          ) : (
-            <ul className="market-list">
-              {pools.map((p) => (
-                <li key={p.poolId}>
-                  <button type="button" className="market-row" onClick={() => trade(p)}>
-                    <span className="market-pair">
-                      <span className="market-icons" aria-hidden>
-                        <TokenIcon symbol={p.a.symbol} size={22} />
-                        <TokenIcon symbol={p.b.symbol} size={22} />
-                      </span>
-                      <span>
+      <Panel delay={0.15} className="board">
+        <header className="card-head">
+          <h3>Pools</h3>
+          <span className="muted small">deepest first · pick one to swap</span>
+        </header>
+        {loading ? (
+          <SkeletonList rows={4} />
+        ) : pools.length === 0 ? (
+          <p className="muted">{VENUE ? `${VENUE} lists no pools on ${NETWORK.label} right now.` : 'No venue pools on this network.'}</p>
+        ) : (
+          <table className="board-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Pair</th>
+                <th>Price</th>
+                <th>Liquidity</th>
+                <th>Share</th>
+                <th>Fee</th>
+                <th aria-label="Swap" />
+              </tr>
+            </thead>
+            <tbody>
+              {pools.map((p, n) => {
+                const share = depth ? (Number(p.tvlCc) / depth) * 100 : 0
+                return (
+                  <tr key={p.poolId} onClick={() => trade(p)}>
+                    <td className="mono muted">{String(n + 1).padStart(2, '0')}</td>
+                    <td>
+                      <span className="market-pair">
+                        <span className="market-icons" aria-hidden>
+                          <TokenIcon symbol={p.a.symbol} size={24} />
+                          <TokenIcon symbol={p.b.symbol} size={24} />
+                        </span>
                         <span className="strong">
                           {p.a.symbol} / {p.b.symbol}
                         </span>
-                        <span className="muted small mono">
-                          1 {p.a.symbol} = {fmt(Number(p.price), Number(p.price) < 1 ? 6 : 4)} {p.b.symbol}
-                        </span>
                       </span>
-                    </span>
-                    <span className="market-num">
-                      <span className="mono">{fmtCompact(Number(p.tvlCc))} CC</span>
-                      <span className="muted small mono">fee {fmt(Number(p.feeRate) * 100, 2)}%</span>
-                    </span>
-                    <svg className="market-go" viewBox="0 0 16 16" width="14" height="14" aria-hidden>
-                      <path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
+                    </td>
+                    <td className="mono">
+                      {fmt(Number(p.price), Number(p.price) < 1 ? 6 : 4)} <span className="muted">{p.b.symbol}</span>
+                    </td>
+                    <td className="mono">{fmtCompact(Number(p.tvlCc))} CC</td>
+                    <td>
+                      <span className="share" aria-label={`${fmt(share, 1)}% of all liquidity`}>
+                        <i style={{ width: `${Math.max(2, share)}%` }} />
+                      </span>
+                      <span className="mono muted small">{fmt(share, 1)}%</span>
+                    </td>
+                    <td className="mono">{fmt(Number(p.feeRate) * 100, 2)}%</td>
+                    <td>
+                      <button type="button" className="go" onClick={(e) => (e.stopPropagation(), trade(p))}>
+                        Swap
+                        <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden>
+                          <path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </button>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        )}
+      </Panel>
 
-        <Panel delay={0.25}>
-          <header className="card-head">
-            <h3>How your swap gets there</h3>
-          </header>
-          <ol className="route">
-            <li>
-              <span className="strong">Your wallet</span>
-              <span className="muted small">You sign one transfer. Veltra never holds your keys or your funds.</span>
-            </li>
-            <li>
-              <span className="strong">{NETWORK.proxy ? 'Veltra’s proxy' : 'A plain transfer'}</span>
-              <span className="muted small">
-                {NETWORK.proxy
-                  ? 'The transfer runs inside a contract Veltra co-signs. It cannot change the amount or the receiver.'
-                  : `Veltra’s proxy is not published on ${NETWORK.label} yet, so the transfer goes straight to the venue.`}
-              </span>
-            </li>
-            <li>
-              <span className="strong">{VENUE ?? 'The Veltra pool'}</span>
-              <span className="muted small">Fills the swap and sends the output back to your wallet.</span>
-            </li>
-          </ol>
-        </Panel>
-      </div>
+      <section className="runway" aria-label="How your swap gets there">
+        <p className="eyebrow">How your swap gets there</p>
+        <ol>
+          <li>
+            <span className="num">01</span>
+            <span className="strong">Your wallet</span>
+            <span className="muted small">You sign one transfer. Veltra never holds your keys or your funds.</span>
+          </li>
+          <li>
+            <span className="num">02</span>
+            <span className="strong">{NETWORK.proxy ? 'Veltra’s proxy' : 'A plain transfer'}</span>
+            <span className="muted small">
+              {NETWORK.proxy
+                ? 'The transfer runs inside a contract Veltra co-signs. It cannot change the amount or the receiver.'
+                : `Veltra’s proxy is not published on ${NETWORK.label} yet, so the transfer goes straight to the venue.`}
+            </span>
+          </li>
+          <li>
+            <span className="num">03</span>
+            <span className="strong">{VENUE ?? 'The Veltra pool'}</span>
+            <span className="muted small">Fills the swap and sends the output back to your wallet.</span>
+          </li>
+        </ol>
+      </section>
     </div>
   )
 }
